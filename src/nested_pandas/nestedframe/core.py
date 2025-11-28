@@ -125,10 +125,10 @@ class NestedFrame(pd.DataFrame):
         if pd.get_option("display.max_rows") is None:
             return repr.to_html(max_rows=0)
         elif repr.data.shape[0] > pd.get_option("display.max_rows"):
-            html_repr = repr.to_html(max_rows=pd.get_option("display.min_rows"))
-        else:
             # when under the max_rows threshold, display all rows (behavior of 0 here)
             html_repr = repr.to_html(max_rows=0)
+        else:
+            html_repr = repr.to_html(max_rows=pd.get_option("display.min_rows"))
 
         # Manually append dimensionality to a styler output
         html_repr += f"{repr.data.shape[0]} rows x {repr.data.shape[1]} columns"
