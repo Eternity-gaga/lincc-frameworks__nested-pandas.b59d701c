@@ -157,13 +157,18 @@ class NestedFrame(pd.DataFrame):
             return nested_name in self.all_columns[base_name]
         return False
 
-    def _is_known_column(self, components: list[str] | str) -> bool:
+    def _is_known_column(self, components: (list[str] | str)) ->bool:
         """Determine whether a list of field components describes a known column name"""
         if isinstance(components, str):
             components = self._parse_hierarchical_components(components)
-        if ".".join(components) in self.columns:
-            return True
-        return self._is_known_hierarchical_column(components)
+        if len(components) == 1:
+            return components[0] in self.columns
+        if len(components) >= 2:
+            base_name = components[0]
+            if base_name in self.nested_columns:
+                nested_name = ".".join(components[1:])
+                return nested_name in self.all_columns[base_name]
+        return False
 
     def __getitem__(self, item):
         """Adds custom __getitem__ behavior for nested columns"""
@@ -622,52 +627,43 @@ class NestedFrame(pd.DataFrame):
 
     def _resolve_dropna_target(self, on_nested, subset):
         """resolves the target layer for a given set of dropna kwargs"""
-
-        nested_cols = self.nested_columns
-
-        # first check the subset kwarg input
-        subset_target = []
-        if subset:
+        # If on_nested is specified, use that as the target
+        if on_nested is not False:
+            if not isinstance(on_nested, str):
+                raise ValueError("on_nested must be a string or False")
+            if on_nested not in self.nested_columns:
+                raise ValueError(f"Column '{on_nested}' is not a nested column")
+            # Check subset consistency if provided
+            if subset is not None:
+                if isinstance(subset, str):
+                    subset = [subset]
+                for col in subset:
+                    components = self._parse_hierarchical_components(col)
+                    if len(components) > 1 and components[0] != on_nested:
+                        raise ValueError("All subset columns must belong to the same nested column")
+            return on_nested, subset
+    
+        # Otherwise check if subset contains nested columns
+        nested_target = None
+        if subset is not None:
             if isinstance(subset, str):
                 subset = [subset]
-
             for col in subset:
-                # Without a ".", always assume base layer
-                if "." not in col:
-                    subset_target.append("base")
-                else:
-                    layer, col = col.split(".")
-                    if layer in nested_cols:
-                        subset_target.append(layer)
-                    else:
-                        raise ValueError(f"layer '{layer}' not found in the base columns")
-
-            # Check for 1 target
-            subset_target = np.unique(subset_target)
-            if len(subset_target) > 1:  # prohibit multi-target operations
-                raise ValueError(
-                    f"Targeted multiple nested structures ({subset_target}), write one command per target dataframe"  # noqa
-                )
-            subset_target = str(subset_target[0])
-
-        # Next check the on_nested kwarg input
-        if on_nested and on_nested not in nested_cols:
-            raise ValueError("Provided nested layer not found in nested dataframes")
-
-        # Resolve target layer
-        target = "base"
-        if on_nested and subset_target:
-            if on_nested != subset_target:
-                raise ValueError(
-                    f"Provided on_nested={on_nested}, but subset columns are from {subset_target}. Make sure these are aligned or just use subset."  # noqa
-                )
-            else:
-                target = subset_target
-        elif on_nested:
-            target = str(on_nested)
-        elif subset_target:
-            target = str(subset_target)
-        return target, subset
+                components = self._parse_hierarchical_components(col)
+                if len(components) > 1:
+                    if nested_target is None:
+                        nested_target = components[0]
+                    elif components[0] != nested_target:
+                        raise ValueError("All subset columns must belong to the same nested column")
+    
+        # If nested_target found, use it
+        if nested_target is not None:
+            if nested_target not in self.nested_columns:
+                raise ValueError(f"Column '{nested_target}' is not a nested column")
+            return nested_target, subset
+    
+        # Default to base layer
+        return "base", subset
 
     def dropna(
         self,

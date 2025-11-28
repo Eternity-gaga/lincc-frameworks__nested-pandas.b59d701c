@@ -152,8 +152,6 @@ class _NestedFieldResolver:
             self._aliases = {}
             for column in self._flat_nest.columns:
                 clean_id = clean_column_name(column)
-                if clean_id != column:
-                    self._aliases[clean_id] = column
 
     def __getattr__(self, item_name: str):
         if self._aliases:
@@ -168,7 +166,7 @@ class _NestedFieldResolver:
         raise AttributeError(f"No attribute {item_name}")
 
 
-def _subexprs_by_nest(parents: list, node) -> dict[str, list]:
+def _subexprs_by_nest(parents: list, node) ->dict[str, list]:
     """
     Given an expression which contains references to both base and nested
     columns, return a dictionary of the sub-expressions that should be
@@ -183,30 +181,35 @@ def _subexprs_by_nest(parents: list, node) -> dict[str, list]:
     it can be used to detect whether an expression is suitably structured
     for evaluation: the returned dictionary should have a single key.
     """
-    if isinstance(node, ops.Term) and not isinstance(node, ops.Constant):
-        if isinstance(node.value, _SeriesFromNest):
-            return {node.value.nest_name: parents}
-        return {getattr(node, "upper_name", ""): parents}
-    if not isinstance(node, ops.Op):
-        return {}
-    sources = [getattr(node, "lhs", None), getattr(node, "rhs", None)]
-    result: dict[str, list] = {}
-    for source in sources:
-        child = _subexprs_by_nest(parents, source)
-        for k, v in child.items():
-            result.setdefault(k, []).append(v)
-    # After a complete traversal across sources, check for any necessary splits.
-    # If it's homogenous, move the split-node up the tree.
-    if len(result) == 1:
-        # Let the record of each parent node drift up the tree,
-        # and merge the subtrees into a single node, since by definition,
-        # this node is homogeneous over all of its children, and can
-        # be evaluated in a single step.
-        result = {k: [node] for k in result}
-    # If the result is either empty or has more than one key, leave the result
-    # alone.  Each key represents a different nest (with a blank string for the base),
-    # and the value is the highest point in the expression tree where the expression
-    # was still within a single nest.
+    result = {}
+    
+    def _walk(node, current_parents):
+        if isinstance(node, ast.Attribute):
+            if isinstance(node.value, ast.Name):
+                # Found a nested column reference (like nested.col)
+                nest_name = node.value.id
+                if nest_name not in result:
+                    result[nest_name] = []
+                result[nest_name].extend(current_parents)
+            elif isinstance(node.value, ast.Attribute):
+                # Handle chained attributes (like nested.col.subcol)
+                _walk(node.value, current_parents + [node])
+        elif isinstance(node, ast.Name):
+            # Found a base column reference
+            if "" not in result:
+                result[""] = []
+            result[""].extend(current_parents)
+        
+        # Recursively process child nodes
+        for field, value in ast.iter_fields(node):
+            if isinstance(value, ast.AST):
+                _walk(value, current_parents + [node])
+            elif isinstance(value, list):
+                for item in value:
+                    if isinstance(item, ast.AST):
+                        _walk(item, current_parents + [node])
+    
+    _walk(node, parents)
     return result
 
 
