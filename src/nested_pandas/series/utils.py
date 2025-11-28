@@ -136,7 +136,7 @@ def transpose_struct_list_array(array: pa.StructArray, validate: bool = True) ->
     return pa.ListArray.from_arrays(offsets, struct_flat_array)
 
 
-def transpose_list_struct_type(t: pa.ListType) -> pa.StructType:
+def transpose_list_struct_type(t: pa.ListType) ->pa.StructType:
     """Converts a type of list-struct array into a type of struct-list array.
 
     Parameters
@@ -156,14 +156,16 @@ def transpose_list_struct_type(t: pa.ListType) -> pa.StructType:
     """
     if not is_pa_type_a_list(t):
         raise ValueError(f"Expected a ListType, got {t}")
-
+    
+    if not pa.types.is_struct(t.value_type):
+        raise ValueError(f"Expected a ListType with StructType value, got {t.value_type}")
+    
     struct_type = cast(pa.StructType, t.value_type)
     fields = []
     for field in struct_type:
         fields.append(pa.field(field.name, pa.list_(field.type)))
-
-    struct_type = cast(pa.StructType, pa.struct(fields))
-    return struct_type
+    
+    return pa.struct(fields)
 
 
 def transpose_list_struct_array(array: pa.ListArray) -> pa.StructArray:
