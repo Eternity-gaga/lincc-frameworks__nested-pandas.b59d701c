@@ -955,9 +955,6 @@ class NestedExtensionArray(ExtensionArray):
                 "or NestedExtensionArray.set_list_field(..., keep_dtype=False) instead."
             ) from e
 
-        if not is_pa_type_a_list(pa_array.type):
-            raise ValueError(f"Expected a list array, got {pa_array.type}")
-
         if len(pa_array) != len(self):
             raise ValueError("The length of the list-array must be equal to the length of the series")
 
