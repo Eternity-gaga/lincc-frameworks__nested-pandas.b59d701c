@@ -27,23 +27,29 @@ class NestedPandasExprVisitor(PandasExprVisitor):
     nested columns.
     """
 
-    def visit_Assign(self, node, **kwargs):  # noqa: N802
+    def visit_Assign(self, node, **kwargs):
         """
         Visit an assignment node, which may assign to a nested column.
         """
-        if not isinstance(node.targets[0], ast.Attribute):
-            # If the target is not an attribute, then it's a simple assignment as usual
-            return super().visit_Assign(node)
+        # Get the target name (left-hand side of assignment)
         target = node.targets[0]
-        if not isinstance(target.value, ast.Name):
-            raise ValueError("Assignments to nested columns must be of the form `nested.col = ...`")
-        # target.value.id will be the name of the nest, target.attr is the column name.
-        # Describing the proper target for the assigner is enough for both overwrite and
-        # creation of new columns.  The assigner will be a string like "nested.col".
-        # This works both for the creation of new nest members and new nests.
-        self.assigner = f"{target.value.id}.{target.attr}"
-        # Continue visiting.
-        return self.visit(node.value, **kwargs)
+        if isinstance(target, ast.Attribute):
+            # Handle nested field assignment (e.g., nest.field = value)
+            # Create a nested attribute access node
+            value = self.visit(node.value, **kwargs)
+            return ast.Attribute(
+                value=ast.Name(id=target.value.id, ctx=ast.Load()),
+                attr=target.attr,
+                ctx=ast.Store()
+            )
+        elif isinstance(target, ast.Name):
+            # Handle regular column assignment
+            return super().visit_Assign(node, **kwargs)
+        elif isinstance(target, ast.Subscript):
+            # Handle subscript assignment (e.g., df['col'] = value)
+            return super().visit_Assign(node, **kwargs)
+        else:
+            raise ValueError(f"Unsupported assignment target type: {type(target)}")
 
 
 PARSERS["nested-pandas"] = NestedPandasExprVisitor
