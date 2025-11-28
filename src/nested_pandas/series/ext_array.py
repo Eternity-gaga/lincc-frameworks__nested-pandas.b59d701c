@@ -742,7 +742,7 @@ class NestedExtensionArray(ExtensionArray):
         """Create a NestedExtensionArray from pandas' ArrowExtensionArray"""
         return cls(array._pa_array)
 
-    def to_arrow_ext_array(self, list_struct: bool = False) -> ArrowExtensionArray:
+    def to_arrow_ext_array(self, list_struct: bool=False) ->ArrowExtensionArray:
         """Convert the extension array to pandas' ArrowExtensionArray
 
         Parameters
