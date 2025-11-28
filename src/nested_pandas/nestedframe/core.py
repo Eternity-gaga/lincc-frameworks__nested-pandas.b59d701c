@@ -430,7 +430,7 @@ class NestedFrame(pd.DataFrame):
         else:
             return NestedFrame(packed_df.to_frame())
 
-    def eval(self, expr: str, *, inplace: bool = False, **kwargs) -> Any | None:
+    def eval(self, expr: str, *, inplace: bool=False, **kwargs) ->(Any | None):
         """
 
         Evaluate a string describing operations on NestedFrame columns.
@@ -466,15 +466,42 @@ class NestedFrame(pd.DataFrame):
         --------
         https://pandas.pydata.org/docs/reference/api/pandas.eval.html
         """
-        _, aliases = _identify_aliases(expr)
-        self._aliases: dict[str, str] | None = aliases
-
-        kwargs["resolvers"] = tuple(kwargs.get("resolvers", ())) + (_NestResolver(self),)
-        kwargs["inplace"] = inplace
-        kwargs["parser"] = "nested-pandas"
-        answer = super().eval(expr, **kwargs)
-        self._aliases = None
-        return answer
+        # Check if expression contains nested column references
+        nest_names = self.extract_nest_names(expr, **kwargs)
+    
+        if not nest_names:
+            # If no nested columns referenced, use standard pandas eval
+            return super().eval(expr, inplace=inplace, **kwargs)
+    
+        if len(nest_names) > 1:
+            raise ValueError("Cannot evaluate expressions that reference multiple nested columns")
+    
+        # Get the nested column name
+        nest_name = next(iter(nest_names))
+    
+        # Evaluate the expression on the unpacked nested series
+        result = self[nest_name].nest.eval(expr, **kwargs)
+    
+        if inplace:
+            if isinstance(result, _SeriesFromNest):
+                # For nested results, update the nested column
+                self[nest_name] = result.repack()
+            else:
+                # For scalar results, update the base column
+                if "=" in expr:
+                    # Handle assignment case
+                    target = expr.split("=")[0].strip()
+                    self[target] = result
+            return None
+        else:
+            if isinstance(result, _SeriesFromNest):
+                # For nested results, return a new NestedFrame with the updated nested column
+                new_df = self.copy()
+                new_df[nest_name] = result.repack()
+                return new_df
+            else:
+                # For scalar results, return the result directly
+                return result
 
     def extract_nest_names(
         self,

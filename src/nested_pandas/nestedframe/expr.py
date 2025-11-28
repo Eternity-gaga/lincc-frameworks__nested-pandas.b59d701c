@@ -90,19 +90,6 @@ class _NestResolver(dict):
         for column in outer.nested_columns:
             self._initialize_column_resolver(column, outer)
 
-    def _initialize_column_resolver(self, column: str, outer: NestedFrame):
-        """
-        Initialize a resolver for the given nested column, and also an alias
-        for it, in the case of column names that have spaces or are otherwise
-        not identifier-like.
-        """
-        super().__setitem__(column, _NestedFieldResolver(column, outer))
-        clean_id = clean_column_name(column)
-        # And once more for the cleaned name, if it's different.
-        # This allows us to capture references to it from the Pandas evaluator.
-        if clean_id != column:
-            super().__setitem__(clean_id, _NestedFieldResolver(column, outer))
-
     def __contains__(self, item):
         top_nest = item if "." not in item else item.split(".")[0].strip()
         return top_nest in self._outer.nested_columns
@@ -127,7 +114,7 @@ class _NestResolver(dict):
         if "." in item:
             top_nest = item.split(".")[0].strip()
             if top_nest in self._outer.nested_columns and super().__contains__(top_nest):
-                del self[top_nest]  # force re-creation in __setitem__
+                del self[top_nest]
 
 
 class _NestedFieldResolver:
