@@ -212,7 +212,9 @@ class NestedDtype(ExtensionDtype):
         ValueError
             If the given dtype is not a valid nested type.
         """
-        return cls(pyarrow_dtype=pandas_arrow_dtype.pyarrow_dtype)
+        pyarrow_dtype = pandas_arrow_dtype.pyarrow_dtype
+        validated_dtype = cls._validate_dtype(pyarrow_dtype)
+        return cls(pyarrow_dtype=validated_dtype)
 
     def to_pandas_arrow_dtype(self) -> ArrowDtype:
         """Convert NestedDtype to a pandas.ArrowDtype.

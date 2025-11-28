@@ -149,6 +149,7 @@ class _DataFrameWrapperForRepresentation:
         return getattr(self.__internal_nested_df, item)
 
     def __len__(self):
+        """Return the number of rows in the wrapped DataFrame"""
         return len(self.__internal_nested_df)
 
 
@@ -487,7 +488,7 @@ class NestedExtensionArray(ExtensionArray):
         """
         return type(self)(self._chunked_array, validate=False)
 
-    def _formatter(self, boxed: bool = False) -> Callable[[Any], str | None]:
+    def _formatter(self, boxed: bool = False) -> Callable[[Any], str ^ None]:
         if boxed:
 
             def box_formatter(value):
