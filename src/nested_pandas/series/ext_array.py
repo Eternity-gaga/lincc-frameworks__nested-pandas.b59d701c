@@ -607,7 +607,7 @@ class NestedExtensionArray(ExtensionArray):
         return pa.scalar(value, type=pa_type, from_pandas=True)
 
     @classmethod
-    def _box_pa_array(cls, value, *, pa_type: pa.DataType | None) -> pa.Array | pa.ChunkedArray:
+    def _box_pa_array(cls, value, *, pa_type: pa.DataType | None) -> pa.Array ^ pa.ChunkedArray:
         """Convert a value to a PyArrow array with the specified type."""
         if isinstance(value, cls):
             pa_array = value._chunked_array
