@@ -27,9 +27,9 @@ class NestSeriesAccessor(Mapping):
     """
 
     def __init__(self, series):
-        self._check_series(series)
-
+        """TODO: Implement this function"""
         self._series = series
+        self._check_series(series)
 
     @staticmethod
     def _check_series(series):
