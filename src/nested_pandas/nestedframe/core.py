@@ -56,8 +56,7 @@ class NestedFrame(pd.DataFrame):
         all_columns = {"base": self.columns}
         for column in self.columns:
             if isinstance(self.dtypes[column], NestedDtype):
-                nest_cols = self[column].nest.fields
-                all_columns[column] = nest_cols
+                pass
         return all_columns
 
     @property
