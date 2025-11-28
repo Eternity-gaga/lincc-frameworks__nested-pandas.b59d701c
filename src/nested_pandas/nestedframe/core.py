@@ -153,7 +153,6 @@ class NestedFrame(pd.DataFrame):
             return False
         base_name = components[0]
         if base_name in self.nested_columns:
-            nested_name = ".".join(components[1:])
             return nested_name in self.all_columns[base_name]
         return False
 
