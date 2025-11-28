@@ -156,8 +156,6 @@ def to_pyarrow_dtype(dtype: NestedDtype | pd.ArrowDtype | pa.DataType | None) ->
     """Convert the dtype to pyarrow.DataType"""
     if isinstance(dtype, NestedDtype):
         return dtype.pyarrow_dtype
-    if isinstance(dtype, pd.ArrowDtype):
-        return dtype.pyarrow_dtype
     if isinstance(dtype, pa.DataType):
         return dtype
     return None
