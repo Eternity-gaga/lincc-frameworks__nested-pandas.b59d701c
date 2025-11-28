@@ -476,38 +476,27 @@ class NestedFrame(pd.DataFrame):
         self._aliases = None
         return answer
 
-    def extract_nest_names(
-        self,
-        expr: str,
-        local_dict=None,
-        global_dict=None,
-        resolvers=(),
-        level: int = 0,
-        target=None,
-        **kwargs,
-    ) -> set[str]:
+    def extract_nest_names(self, expr: str, local_dict=None, global_dict=None,
+        resolvers=(), level: int=0, target=None, **kwargs) ->set[str]:
         """
         Given a string expression, parse it and visit the resulting expression tree,
         surfacing the nesting types.  The purpose is to identify expressions that attempt
         to mix base and nested columns, or columns from two different nests.
         """
-        index_resolvers = self._get_index_resolvers()
-        column_resolvers = self._get_cleaned_column_resolvers()
-        resolvers = resolvers + (_NestResolver(self), column_resolvers, index_resolvers)
-        # Parser needs to be the "nested-pandas" parser.
-        # We also need the same variable context that eval() will have, so that
-        # backtick-quoted names are substituted as expected.
-        env = ensure_scope(
-            level + 1,
-            global_dict=global_dict,
-            local_dict=local_dict,
-            resolvers=resolvers,
-            target=target,
-        )
-        parsed_expr = Expr(expr, parser="nested-pandas", env=env)
-        expr_tree = parsed_expr.terms
-        separable = _subexprs_by_nest([], expr_tree)
-        return set(separable.keys())
+        # Parse the expression into an Expr object
+        expr_obj = Expr(expr, engine="nested-pandas", parser="nested-pandas", 
+                       resolvers=resolvers, level=level, target=target)
+    
+        # Get all subexpressions by nest
+        subexprs = _subexprs_by_nest(expr_obj, self)
+    
+        # Collect all nest names from the subexpressions
+        nest_names = set()
+        for nest_name in subexprs:
+            if nest_name != "base":
+                nest_names.add(nest_name)
+    
+        return nest_names
 
     def query(self, expr: str, *, inplace: bool = False, **kwargs) -> NestedFrame | None:
         """
