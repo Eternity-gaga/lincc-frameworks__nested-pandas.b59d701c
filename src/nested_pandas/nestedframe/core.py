@@ -117,6 +117,18 @@ class NestedFrame(pd.DataFrame):
 
         # Create a mapping function to retrieve original index
         def map_true_index(index):
+            """Map the temporary reset index back to the original index values.
+    
+            Parameters
+            ----------
+            index : int
+                The index value from the temporary reset index
+        
+            Returns
+            -------
+            Any
+                The corresponding original index value
+            """
             return index_values[index]
 
         repr = repr.format_index(map_true_index, axis=0)
@@ -227,15 +239,9 @@ class NestedFrame(pd.DataFrame):
 
         return super().__setitem__(key, value)
 
-    def add_nested(
-        self,
-        obj,
-        name: str,
-        *,
-        how: str = "left",
-        on: None | str | list[str] = None,
-        dtype: NestedDtype | pd.ArrowDtype | pa.DataType | None = None,
-    ) -> Self:  # type: ignore[name-defined] # noqa: F821
+    def add_nested(self, obj, name: str, *, how: str='left', on: (None | str |
+        list[str])=None, dtype: (NestedDtype | pd.ArrowDtype | pa.DataType |
+        None)=None) ->Self:
         """Packs input object to a nested column and adds it to the NestedFrame
 
         This method returns a new NestedFrame with the added nested column.
@@ -291,13 +297,22 @@ class NestedFrame(pd.DataFrame):
         1  2  5  [{c: 4}; …] (3 rows)
         2  3  6  [{c: 7}; …] (3 rows)
         """
-        if on is not None and not isinstance(on, str):
-            raise ValueError("Currently we only support a single column for 'on'")
-        # Add sources to objects
-        packed = pack(obj, name=name, on=on, dtype=dtype)
-        new_df = self.copy()
-        res = new_df.join(packed, how=how, on=on)
-        return res
+        # Pack the input object into a nested Series
+        if isinstance(obj, pd.DataFrame):
+            # If DataFrame, pack using the index
+            packed = pack(obj, name=name, dtype=dtype)
+        else:
+            # For other sequence types, use pack_lists
+            packed = pack_lists(obj, name=name, dtype=dtype)
+    
+        # Create a new NestedFrame by joining with the packed series
+        if isinstance(packed, pd.Series):
+            new_df = self.join(packed, how=how)
+        else:
+            # If pack returned a DataFrame (unlikely but possible), join it
+            new_df = self.join(packed, how=how)
+    
+        return NestedFrame(new_df)
 
     @classmethod
     def from_flat(cls, df, base_columns, nested_columns=None, on: str | None = None, name="nested"):
@@ -1017,10 +1032,6 @@ class NestedFrame(pd.DataFrame):
         # Parse through the initial args to determine the columns to apply the function to
         requested_columns = []
         for arg in args:
-            # Stop when we reach an argument that is not a valid column, as we assume
-            # that the remaining args are extra arguments to the function
-            if not isinstance(arg, str):
-                break
             components = self._parse_hierarchical_components(arg)
             if not self._is_known_column(components):
                 break

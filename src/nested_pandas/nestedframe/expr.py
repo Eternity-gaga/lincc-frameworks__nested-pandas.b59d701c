@@ -31,12 +31,7 @@ class NestedPandasExprVisitor(PandasExprVisitor):
         """
         Visit an assignment node, which may assign to a nested column.
         """
-        if not isinstance(node.targets[0], ast.Attribute):
-            # If the target is not an attribute, then it's a simple assignment as usual
-            return super().visit_Assign(node)
         target = node.targets[0]
-        if not isinstance(target.value, ast.Name):
-            raise ValueError("Assignments to nested columns must be of the form `nested.col = ...`")
         # target.value.id will be the name of the nest, target.attr is the column name.
         # Describing the proper target for the assigner is enough for both overwrite and
         # creation of new columns.  The assigner will be a string like "nested.col".
@@ -97,7 +92,6 @@ class _NestResolver(dict):
         not identifier-like.
         """
         super().__setitem__(column, _NestedFieldResolver(column, outer))
-        clean_id = clean_column_name(column)
         # And once more for the cleaned name, if it's different.
         # This allows us to capture references to it from the Pandas evaluator.
         if clean_id != column:
@@ -220,10 +214,10 @@ def _identify_aliases(expr: str) -> tuple[str, dict[str, str]]:
     aliases = {}
 
     def sub_and_alias(match):
-        original = match.group(0)[1:-1]  # remove backticks
-        alias = clean_column_name(original)
-        if alias != original:
-            aliases[alias] = original
-        return alias
+        """Process backtick-quoted names by cleaning them and storing the original-to-clean mapping"""
+        original = match.group(0)[1:-1]  # Remove backticks
+        clean = clean_column_name(original)
+        aliases[clean] = original  # Add to outer aliases dict
+        return clean
 
     return _backtick_protected_names.sub(sub_and_alias, expr), aliases
