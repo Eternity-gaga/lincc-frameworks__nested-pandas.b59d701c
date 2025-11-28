@@ -908,9 +908,9 @@ class NestedFrame(pd.DataFrame):
 
             # Augment the ascending kwarg to include the index
             if isinstance(ascending, bool):
-                ascending = [True] + [ascending] * len(by)
+                ascending = len(by) * [ascending] + [True]
             elif isinstance(ascending, list):
-                ascending = [True] + ascending
+                ascending = ascending + [True]
 
             target_flat = target_flat.sort_values(
                 by=nested_by,
