@@ -607,38 +607,29 @@ class NestedExtensionArray(ExtensionArray):
         return pa.scalar(value, type=pa_type, from_pandas=True)
 
     @classmethod
-    def _box_pa_array(cls, value, *, pa_type: pa.DataType | None) -> pa.Array | pa.ChunkedArray:
+    def _box_pa_array(cls, value, *, pa_type: (pa.DataType | None)) ->(pa.Array |
+        pa.ChunkedArray):
         """Convert a value to a PyArrow array with the specified type."""
-        if isinstance(value, cls):
-            pa_array = value._chunked_array
-        elif isinstance(value, (pa.Array, pa.ChunkedArray)):
-            pa_array = value
-        else:
-            try:
-                pa_array = pa.array(value, type=pa_type)
-            except (ValueError, TypeError, KeyError):
-                scalars: list[pa.Scalar] = []
-                for v in value:
-                    # If pa_type is not specified, then cast to the first non-null type
-                    if pa_type is None and len(scalars) > 0 and not isinstance(scalars[-1], pa.NullScalar):
-                        pa_type = scalars[-1].type
-                    scalars.append(cls._box_pa_scalar(v, pa_type=pa_type))
-                # We recast the scalars to the specified type.
-                # Logically, we should 1) have `pa_type is not None` here,
-                # 2) only "head" null-scalars to be not cast to the specified type.
-                # However, we just cast everything to the specified type here.
-                if pa_type is None:
-                    pa_type = scalars[-1].type
-                scalars = [s.cast(pa_type) for s in scalars]
-                pa_array = pa.array(scalars)
-                # We already copied the data into scalars
-
-        # We always cast - even if the type is the same, it does not hurt
-        # If the type is different the result may still be a view, so we do not set copy=False
-        if pa_type is not None:
-            pa_array = pa_array.cast(pa_type)
-
-        return pa_array
+        if isinstance(value, (pa.Array, pa.ChunkedArray)):
+            if pa_type is None:
+                return value
+            return value.cast(pa_type)
+    
+        if isinstance(value, pd.DataFrame):
+            # Single DataFrame case - convert to struct scalar and wrap in array
+            scalar = cls._box_pa_scalar(value, pa_type=pa_type)
+            return pa.array([scalar], type=pa_type)
+    
+        if not isinstance(value, (Sequence, np.ndarray)) or isinstance(value, (str, bytes)):
+            # Single scalar case - broadcast to array
+            scalar = cls._box_pa_scalar(value, pa_type=pa_type)
+            return pa.array([scalar], type=pa_type)
+    
+        # Sequence case - convert each element
+        scalars = []
+        for item in value:
+            scalars.append(cls._box_pa_scalar(item, pa_type=pa_type))
+        return pa.array(scalars, type=pa_type)
 
     @classmethod
     def _convert_struct_scalar_to_df(cls, value: pa.StructScalar, *, copy: bool, na_value: Any = None) -> Any:
