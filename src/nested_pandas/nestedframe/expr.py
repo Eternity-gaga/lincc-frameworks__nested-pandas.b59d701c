@@ -57,8 +57,14 @@ class _SeriesFromNest(pd.Series):
     _metadata = ["nest_name", "flat_nest"]
 
     @property
-    def _constructor(self) -> Self:  # type: ignore[name-defined] # noqa: F821
-        return _SeriesFromNest
+    def _constructor(self) -> Self:
+        """Return a function that creates a new _SeriesFromNest with the same metadata"""
+        def constructor(*args, **kwargs):
+            new_series = _SeriesFromNest(*args, **kwargs)
+            new_series.nest_name = self.nest_name
+            new_series.flat_nest = self.flat_nest
+            return new_series
+        return constructor
 
     @property
     def _constructor_expanddim(self) -> Self:  # type: ignore[name-defined] # noqa: F821
@@ -138,34 +144,21 @@ class _NestedFieldResolver:
     """
 
     def __init__(self, nest_name: str, outer: NestedFrame):
-        self._nest_name = nest_name
-        # Save the outer frame with an eye toward repacking.
-        self._outer = outer
-        # Flattened only once for every access of this particular nest
-        # within the expression.
-        self._flat_nest = outer[nest_name].nest.to_flat()
-        # Save aliases to any columns that are not identifier-like.
-        # If our given frame has aliases for identifiers, use these instead
-        # of generating our own.
-        self._aliases = getattr(outer, "_aliases", None)
-        if self._aliases is None:
-            self._aliases = {}
-            for column in self._flat_nest.columns:
-                clean_id = clean_column_name(column)
-                if clean_id != column:
-                    self._aliases[clean_id] = column
+        """Initialize the resolver with the nest name and reference to the NestedFrame"""
+        self.nest_name = nest_name
+        self.outer = outer
 
     def __getattr__(self, item_name: str):
-        if self._aliases:
-            item_name = self._aliases.get(item_name, item_name)
-        if item_name in self._flat_nest:
-            result = _SeriesFromNest(self._flat_nest[item_name])
-            # Assigning these properties directly in order to avoid any complication
-            # or interference with the inherited pd.Series constructor.
-            result.nest_name = self._nest_name
-            result.flat_nest = self._flat_nest
-            return result
-        raise AttributeError(f"No attribute {item_name}")
+        """Return a _SeriesFromNest representing the specified field from the nested column"""
+        # Get the nested series from the outer frame
+        nest_series = self.outer[self.nest_name]
+        
+        # Create a _SeriesFromNest for the requested field
+        result = _SeriesFromNest(nest_series[item_name])
+        result.nest_name = f"{self.nest_name}.{item_name}"
+        result.flat_nest = nest_series
+        
+        return result
 
 
 def _subexprs_by_nest(parents: list, node) -> dict[str, list]:
