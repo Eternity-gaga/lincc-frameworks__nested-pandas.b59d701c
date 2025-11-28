@@ -126,7 +126,7 @@ def pack_seq(
     """
     if isinstance(sequence, pd.Series):
         if index is None:
-            index = sequence.index
+            pass
         if name is None:
             name = sequence.name
 

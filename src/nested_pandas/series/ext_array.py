@@ -977,7 +977,8 @@ class NestedExtensionArray(ExtensionArray):
 
         self._replace_chunked_array(chunked_array, validate=True)
 
-    def fill_field_lists(self, field: str, value: ArrayLike, *, keep_dtype: bool = False) -> None:
+    def fill_field_lists(self, field: str, value: ArrayLike, *, keep_dtype:
+        bool=False) ->None:
         """Fill list-arrays with values from the input array
 
         The input value array must have as many elements as the array, e.g.
@@ -999,18 +1000,17 @@ class NestedExtensionArray(ExtensionArray):
             field will be kept. If False, the dtype of the field will be
             inferred from the input value.
         """
-        if np.ndim(value) == 0:
-            raise ValueError(
-                "The input array must be 1-dimensional, please use NestedExtenstionArray.set_flat_field() or"
-                " .nest.with_flat_field() for scalars"
-            )
-        if np.size(value) != len(self):
-            raise ValueError("The length of the input array must be equal to the length of the series")
-        if isinstance(value, (pa.ChunkedArray, pa.Array)):
-            value = pa.compute.take(value, self.get_list_index())
-        else:
-            value = np.repeat(value, self.list_lengths)
-        return self.set_flat_field(field, value, keep_dtype=keep_dtype)
+        if len(value) != len(self):
+            raise ValueError("The length of the value array must match the length of the array")
+    
+        # Get list lengths to determine how many times to repeat each value
+        list_lengths = self.list_lengths
+    
+        # Create flat array by repeating each value according to its list length
+        flat_value = np.repeat(value, list_lengths)
+    
+        # Use existing method to set the field values
+        self.set_flat_field(field, flat_value, keep_dtype=keep_dtype)
 
     def pop_fields(self, fields: Iterable[str]):
         """Delete fields from the struct array
