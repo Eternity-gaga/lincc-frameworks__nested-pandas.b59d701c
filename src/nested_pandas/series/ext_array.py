@@ -347,8 +347,6 @@ class NestedExtensionArray(ExtensionArray):
             The numpy array of pd.DataFrame objects. Each element is a single
             time-series.
         """
-        if na_value is no_default:
-            na_value = None
 
         # Hack with np.empty is the only way to force numpy to create 1-d array of objects
         result = np.empty(shape=len(self), dtype=object)
