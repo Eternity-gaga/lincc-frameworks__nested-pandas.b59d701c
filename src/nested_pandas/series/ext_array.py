@@ -681,7 +681,8 @@ class NestedExtensionArray(ExtensionArray):
         return pa.chunked_array(list_chunks)
 
     @classmethod
-    def from_sequence(cls, scalars, *, dtype: NestedDtype | pd.ArrowDtype | pa.DataType = None) -> Self:  # type: ignore[name-defined] # noqa: F821
+    def from_sequence(cls, scalars, *, dtype: (NestedDtype | pd.ArrowDtype | pa
+        .DataType)=None) ->Self:
         """Construct a NestedExtensionArray from a sequence of items
 
         Parameters
@@ -698,7 +699,9 @@ class NestedExtensionArray(ExtensionArray):
         NestedExtensionArray
             The constructed extension array.
         """
-        return cls._from_sequence(scalars, dtype=dtype)
+        pa_type = to_pyarrow_dtype(dtype)
+        pa_array = cls._box_pa_array(scalars, pa_type=pa_type)
+        return cls(pa_array)
 
     @property
     def _pyarrow_dtype(self) -> pa.StructType:
