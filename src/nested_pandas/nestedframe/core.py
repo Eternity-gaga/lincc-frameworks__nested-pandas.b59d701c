@@ -300,7 +300,8 @@ class NestedFrame(pd.DataFrame):
         return res
 
     @classmethod
-    def from_flat(cls, df, base_columns, nested_columns=None, on: str | None = None, name="nested"):
+    def from_flat(cls, df, base_columns, nested_columns=None, on: (str | None)=
+        None, name='nested'):
         """Creates a NestedFrame with base and nested columns from a flat
         dataframe.
 
@@ -343,25 +344,28 @@ class NestedFrame(pd.DataFrame):
         0  1  2  [{c: 1, d: 2}; …] (3 rows)
         1  2  4  [{c: 4, d: 8}; …] (2 rows)
         """
-
-        # Resolve new index
-        if on is not None:
-            # if a base column is chosen remove it
-            if on in base_columns:
-                base_columns = [col for col in base_columns if col != on]
-            df = df.set_index(on)
-
-        # drop duplicates on index
-        out_df = df[base_columns][~df.index.duplicated(keep="first")]
-
-        # Convert df to NestedFrame if needed
-        if not isinstance(out_df, NestedFrame):
-            out_df = NestedFrame(out_df)
-
-        # add nested
+        # Determine nested columns if not provided
         if nested_columns is None:
             nested_columns = [col for col in df.columns if col not in base_columns]
-        return out_df.add_nested(df[nested_columns], name=name)
+    
+        # Handle the 'on' parameter - use specified column as index if provided
+        if on is not None:
+            df = df.set_index(on)
+    
+        # Create base DataFrame with just the base columns
+        base_df = df[base_columns].copy()
+    
+        # Drop duplicates to get one row per unique index value
+        base_df = base_df[~base_df.index.duplicated(keep='first')]
+    
+        # Pack the nested columns into a nested structure
+        nested_df = df[nested_columns]
+        packed = pack(nested_df, name=name, on=None)
+    
+        # Join the base columns with the packed nested column
+        result = base_df.join(packed)
+    
+        return cls(result)
 
     @classmethod
     def from_lists(cls, df, base_columns=None, list_columns=None, name="nested"):
