@@ -523,7 +523,7 @@ class NestedExtensionArray(ExtensionArray):
         pa_array = pa.chunked_array(chunks)
         return cls(pa_array)
 
-    def equals(self, other) -> bool:
+    def equals(self, other) ->bool:
         """
         Check equality with another NestedExtensionArray.
 
@@ -537,9 +537,35 @@ class NestedExtensionArray(ExtensionArray):
         bool
             Whether the two NestedExtensionArrays are equal.
         """
-        if not isinstance(other, type(self)):
+        if not isinstance(other, NestedExtensionArray):
             return False
-        return self._chunked_array == other._chunked_array
+    
+        # Compare dtypes first
+        if not self.dtype.equals(other.dtype):
+            return False
+    
+        # Compare lengths
+        if len(self) != len(other):
+            return False
+    
+        # Compare null masks
+        if not pa.compute.equal(self._chunked_array.is_null(), other._chunked_array.is_null()).all().as_py():
+            return False
+    
+        # Compare non-null values by converting to pandas DataFrames
+        for i in range(len(self)):
+            self_val = self[i]
+            other_val = other[i]
+        
+            if self_val is pd.NA and other_val is pd.NA:
+                continue
+            elif self_val is pd.NA or other_val is pd.NA:
+                return False
+        
+            if not self_val.equals(other_val):
+                return False
+    
+        return True
 
     def dropna(self) -> Self:
         """Return a new ExtensionArray with missing values removed.
