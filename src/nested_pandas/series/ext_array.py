@@ -826,11 +826,18 @@ class NestedExtensionArray(ExtensionArray):
         np.ndarray
             The numpy array view over a list scalar.
         """
+        if field not in self.field_names:
+            raise ValueError(f"Field '{field}' not found in array. Available fields: {self.field_names}")
+
         for chunk in self._chunked_array.iterchunks():
-            struct_array: pa.StructArray = cast(pa.StructArray, chunk)
-            list_array: pa.ListArray = cast(pa.ListArray, struct_array.field(field))
-            for list_scalar in list_array:
-                yield np.asarray(list_scalar.values)
+            struct_array = cast(pa.StructArray, chunk)
+            field_array = struct_array.field(field)
+            for i in range(len(field_array)):
+                list_scalar = field_array[i]
+                if pa.compute.is_null(list_scalar).as_py():
+                    yield np.array([], dtype=object)
+                else:
+                    yield np.asarray(list_scalar.values)
 
     def view_fields(self, fields: str | list[str]) -> Self:  # type: ignore[name-defined] # noqa: F821
         """Get a view of the extension array with the specified fields only
