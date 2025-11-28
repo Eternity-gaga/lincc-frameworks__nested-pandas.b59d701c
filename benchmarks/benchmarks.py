@@ -55,17 +55,14 @@ class AssignSingleDfToNestedSeries:
 
 class ReassignHalfOfNestedSeries:
     """Benchmark the performance of changing a lot of nested series elements"""
-
-    n_objects = 10_000
+    n_objects = 10000
     n_sources = 100
     series: pd.Series
     new_series: pd.Series
 
     def setup(self):
         """Set up the benchmark environment."""
-        # When we had NestedExtentionArray inheriting ArrowExtentionArray, it sorted the fields, so we need to
-        # order by field name here for backwards compatibility.
-        dtype = NestedDtype.from_fields({"band": pa.string(), "flux": pa.float64(), "time": pa.float64()})
+        # Create original series with identical DataFrames
         original_df = pd.DataFrame(
             {
                 "time": np.linspace(0, 1, self.n_sources),
@@ -75,21 +72,32 @@ class ReassignHalfOfNestedSeries:
         )
         self.series = pd.Series(
             [original_df] * self.n_objects,
-            dtype=dtype,
+            dtype=NestedDtype.from_fields({"band": pa.string(), "flux": pa.float64(), "time": pa.float64()}),
         )
 
-        new_df = pd.DataFrame(
-            {
-                "time": np.arange(self.n_sources, dtype=np.float64),
-                "flux": np.linspace(0, 1, self.n_sources),
-                "band": np.full_like("lsstg", self.n_sources),
-            }
+        # Create new series with different DataFrames for half the elements
+        new_dfs = []
+        for i in range(self.n_objects // 2):
+            new_df = pd.DataFrame(
+                {
+                    "time": np.arange(self.n_sources, dtype=np.float64) + i,
+                    "flux": np.linspace(0, 1, self.n_sources) * i,
+                    "band": np.full_like("lsstg", self.n_sources),
+                }
+            )
+            new_dfs.append(new_df)
+        
+        # Create indices for the half we'll replace
+        self.indices = np.arange(self.n_objects // 2)
+        self.new_series = pd.Series(
+            new_dfs,
+            dtype=NestedDtype.from_fields({"band": pa.string(), "flux": pa.float64(), "time": pa.float64()}),
         )
-        self.new_series = pd.Series([new_df] * (self.n_objects // 2), dtype=dtype)
 
     def run(self):
         """Run the benchmark."""
-        self.series[::2] = self.new_series
+        # Assign new DataFrames to half of the series
+        self.series[self.indices] = self.new_series
 
     def time_run(self):
         """Benchmark the runtime of changing a single nested series element."""
