@@ -100,7 +100,7 @@ def pack_flat(df: pd.DataFrame, name: str | None = None, *, on: None | str | lis
 
 def pack_seq(
     sequence: Sequence,
-    name: str | None = None,
+    name: None | str = None,
     *,
     index: object = None,
     dtype: NestedDtype | pd.ArrowDtype | pa.DataType | None = None,
