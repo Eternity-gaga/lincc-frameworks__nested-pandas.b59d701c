@@ -491,28 +491,28 @@ class NestedExtensionArray(ExtensionArray):
         if boxed:
 
             def box_formatter(value):
-                if value is pd.NA:
-                    return str(pd.NA)
-                # Select first few rows
-                df = value.iloc[:NESTED_EXTENSION_ARRAY_FORMATTING_MAX_ITEMS_TO_SHOW]
-                # Format to strings using Pandas default formatters
-
-                def format_series(series):
-                    if is_float_dtype(series.dtype):
-                        # Format with the default Pandas formatter and strip white-spaces it adds
-                        return pd.Series(format_array(series.to_numpy(), None)).str.strip()
-                    # Convert to string, add extra quotes for strings
-                    return series.apply(repr)
-
-                def format_row(row):
-                    return ", ".join(f"{name}: {value}" for name, value in zip(row.index, row))
-
-                # Format series to strings
-                df = df.apply(format_series, axis=0)
-                str_rows = "; ".join(f"{{{format_row(row)}}}" for _index, row in df.iterrows())
-                if len(value) <= NESTED_EXTENSION_ARRAY_FORMATTING_MAX_ITEMS_TO_SHOW:
-                    return f"[{str_rows}]"
-                return f"[{str_rows}; …] ({len(value)} rows)"
+                """Format nested data-frames for display in parent data-frame
+    
+                Parameters
+                ----------
+                value : Any
+                    The value to format, could be _DataFrameWrapperForRepresentation or NA
+    
+                Returns
+                -------
+                str | None
+                    Formatted string representation or None for NA values
+                """
+                if value is pd.NA or value is None:
+                    return None
+    
+                if not isinstance(value, _DataFrameWrapperForRepresentation):
+                    return str(value)
+    
+                df = value._DataFrameWrapperForRepresentation__internal_nested_df
+                max_rows = NESTED_EXTENSION_ARRAY_FORMATTING_MAX_ITEMS_TO_SHOW
+                with pd.option_context('display.max_rows', max_rows):
+                    return format_array(df.to_numpy(), None)
 
             return box_formatter
         return repr
@@ -656,8 +656,6 @@ class NestedExtensionArray(ExtensionArray):
     _dtype: NestedDtype
 
     def __init__(self, values: pa.Array | pa.ChunkedArray, *, validate: bool = True) -> None:
-        if isinstance(values, pa.Array):
-            values = pa.chunked_array([values])
 
         # Convert list-struct array to struct-list array
         if is_pa_type_a_list(values.type):
@@ -885,6 +883,8 @@ class NestedExtensionArray(ExtensionArray):
         # TODO: optimize for the case when the input is a pa.ChunkedArray
 
         if keep_dtype:
+            pa_type = None
+        else:
             if field not in self.field_names:
                 raise ValueError(
                     "If keep_dtype is True, the field must exist in the series. "
@@ -892,8 +892,6 @@ class NestedExtensionArray(ExtensionArray):
                 )
             # Get the current element type of list-array
             pa_type = self._chunked_array.chunk(0).field(field).type.value_type
-        else:
-            pa_type = None
 
         if np.ndim(value) == 0:
             value = np.repeat(value, self.flat_length)
