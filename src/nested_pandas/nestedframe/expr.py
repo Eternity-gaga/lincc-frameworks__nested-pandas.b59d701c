@@ -104,14 +104,17 @@ class _NestResolver(dict):
             super().__setitem__(clean_id, _NestedFieldResolver(column, outer))
 
     def __contains__(self, item):
-        top_nest = item if "." not in item else item.split(".")[0].strip()
-        return top_nest in self._outer.nested_columns
+        """Check if item is a known nest name in the resolver or outer frame"""
+        if super().__contains__(item):
+            return True
+        if item in self._outer.nested_columns:
+            self._initialize_column_resolver(item, self._outer)
+            return True
+        return False
 
     def __getitem__(self, item):
         top_nest = item if "." not in item else item.split(".")[0].strip()
         if not super().__contains__(top_nest):
-            if top_nest not in self._outer.nested_columns:
-                raise KeyError(f"Unknown nest {top_nest}")
             self._initialize_column_resolver(top_nest, self._outer)
         return super().__getitem__(top_nest)
 
@@ -144,10 +147,6 @@ class _NestedFieldResolver:
         # Flattened only once for every access of this particular nest
         # within the expression.
         self._flat_nest = outer[nest_name].nest.to_flat()
-        # Save aliases to any columns that are not identifier-like.
-        # If our given frame has aliases for identifiers, use these instead
-        # of generating our own.
-        self._aliases = getattr(outer, "_aliases", None)
         if self._aliases is None:
             self._aliases = {}
             for column in self._flat_nest.columns:
