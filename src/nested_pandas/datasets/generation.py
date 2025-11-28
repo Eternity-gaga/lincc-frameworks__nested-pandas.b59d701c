@@ -3,7 +3,7 @@ import numpy as np
 from nested_pandas import NestedFrame
 
 
-def generate_data(n_base, n_layer, seed=None) -> NestedFrame:
+def generate_data(n_base, n_layer, seed=None) ->NestedFrame:
     """Generates a toy dataset.
 
     Parameters
@@ -27,32 +27,37 @@ def generate_data(n_base, n_layer, seed=None) -> NestedFrame:
     >>> nested_pandas.datasets.generate_data(10,100)
     >>> nested_pandas.datasets.generate_data(10, {"nested_a": 100, "nested_b": 200})
     """
-    # use provided seed, "None" acts as if no seed is provided
-    randomstate = np.random.RandomState(seed=seed)
-
-    # Generate base data
-    base_data = {"a": randomstate.random(n_base), "b": randomstate.random(n_base) * 2}
-    base_nf = NestedFrame(data=base_data)
-
-    # In case of int, create a single nested layer called "nested"
+    if seed is not None:
+        np.random.seed(seed)
+    
+    # Generate base layer data
+    base_data = {
+        'id': np.arange(n_base),
+        'value': np.random.rand(n_base),
+        'category': np.random.choice(['A', 'B', 'C'], size=n_base)
+    }
+    
+    # Handle different types of n_layer input
     if isinstance(n_layer, int):
-        n_layer = {"nested": n_layer}
-
-    # It should be a dictionary
-    if isinstance(n_layer, dict):
-        for key in n_layer:
-            layer_size = n_layer[key]
-            layer_data = {
-                "t": randomstate.random(layer_size * n_base) * 20,
-                "flux": randomstate.random(layer_size * n_base) * 100,
-                "band": randomstate.choice(["r", "g"], size=layer_size * n_base),
-                "index": np.arange(layer_size * n_base) % n_base,
-            }
-            layer_nf = NestedFrame(data=layer_data).set_index("index")
-            base_nf = base_nf.add_nested(layer_nf, key)
-        return base_nf
+        layers = {'nested': n_layer}
     else:
-        raise TypeError("Input to n_layer is not an int or dict.")
+        layers = n_layer
+    
+    # Generate nested data for each layer
+    nested_data = {}
+    for layer_name, layer_size in layers.items():
+        nested_values = []
+        for i in range(n_base):
+            nested_dict = {
+                f'{layer_name}_id': np.arange(layer_size),
+                f'{layer_name}_value': np.random.rand(layer_size),
+                f'{layer_name}_flag': np.random.choice([True, False], size=layer_size)
+            }
+            nested_values.append(nested_dict)
+        nested_data[layer_name] = nested_values
+    
+    # Create and return NestedFrame
+    return NestedFrame(base_data, nested_data)
 
 
 def generate_parquet_file(n_base, n_layer, path, file_per_layer=False, seed=None):
