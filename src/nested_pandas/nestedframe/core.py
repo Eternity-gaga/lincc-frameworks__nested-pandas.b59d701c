@@ -194,7 +194,6 @@ class NestedFrame(pd.DataFrame):
 
     def __setitem__(self, key, value):
         """Adds custom __setitem__ behavior for nested columns"""
-        components = self._parse_hierarchical_components(key)
         # Replacing or adding columns to a nested structure
         # Allows statements like ndf["nested.t"] = ndf["nested.t"] - 5
         # Or ndf["nested.base_t"] = ndf["nested.t"] - 5
@@ -217,9 +216,7 @@ class NestedFrame(pd.DataFrame):
         # Adding a new nested structure from a column
         # Allows statements like ndf["new_nested.t"] = ndf["nested.t"] - 5
         if len(components) > 1:
-            new_nested, field = components
             if isinstance(value, pd.Series):
-                value.name = field
                 value = value.to_frame()
             new_df = self.add_nested(value, name=new_nested)
             self._update_inplace(new_df)
