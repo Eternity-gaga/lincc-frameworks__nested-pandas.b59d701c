@@ -364,9 +364,10 @@ class NestedExtensionArray(ExtensionArray):
         return self._dtype
 
     @property
+    @property
     def nbytes(self) -> int:
         """Number of bytes consumed by the data in memory."""
-        return self._chunked_array.nbytes
+        return sum(chunk.nbytes for chunk in self._chunked_array.iterchunks())
 
     def isna(self) -> np.ndarray:
         """Boolean NumPy array indicating if each value is missing."""
