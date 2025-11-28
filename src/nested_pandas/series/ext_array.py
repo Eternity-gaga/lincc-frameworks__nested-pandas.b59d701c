@@ -493,8 +493,6 @@ class NestedExtensionArray(ExtensionArray):
             def box_formatter(value):
                 if value is pd.NA:
                     return str(pd.NA)
-                # Select first few rows
-                df = value.iloc[:NESTED_EXTENSION_ARRAY_FORMATTING_MAX_ITEMS_TO_SHOW]
                 # Format to strings using Pandas default formatters
 
                 def format_series(series):
@@ -509,7 +507,6 @@ class NestedExtensionArray(ExtensionArray):
 
                 # Format series to strings
                 df = df.apply(format_series, axis=0)
-                str_rows = "; ".join(f"{{{format_row(row)}}}" for _index, row in df.iterrows())
                 if len(value) <= NESTED_EXTENSION_ARRAY_FORMATTING_MAX_ITEMS_TO_SHOW:
                     return f"[{str_rows}]"
                 return f"[{str_rows}; …] ({len(value)} rows)"
@@ -656,8 +653,6 @@ class NestedExtensionArray(ExtensionArray):
     _dtype: NestedDtype
 
     def __init__(self, values: pa.Array | pa.ChunkedArray, *, validate: bool = True) -> None:
-        if isinstance(values, pa.Array):
-            values = pa.chunked_array([values])
 
         # Convert list-struct array to struct-list array
         if is_pa_type_a_list(values.type):
@@ -755,7 +750,17 @@ class NestedExtensionArray(ExtensionArray):
             return ArrowExtensionArray(self._list_array)
         return ArrowExtensionArray(self._chunked_array)
 
-    def _replace_chunked_array(self, pa_array: pa.ChunkedArray, *, validate: bool) -> None:
+    def _replace_chunked_array(self, pa_array: pa.ChunkedArray, *, validate: bool
+        ) ->None:
+        """Replace the underlying PyArrow ChunkedArray with a new one
+    
+        Parameters
+        ----------
+        pa_array : pa.ChunkedArray
+            The new PyArrow ChunkedArray to use
+        validate : bool
+            Whether to validate the new array
+        """
         if validate:
             self._validate(pa_array)
         self._chunked_array = pa_array
