@@ -43,7 +43,12 @@ class NestedFrame(pd.DataFrame):
     _metadata = ["_aliases"]
 
     @property
-    def _constructor(self) -> Self:  # type: ignore[name-defined] # noqa: F821
+    def _constructor(self) ->Self:
+        """Returns the constructor for the NestedFrame class.
+    
+        This is used by pandas operations to ensure proper type preservation when
+        creating new DataFrame instances from operations like copy(), indexing, etc.
+        """
         return NestedFrame
 
     @property
