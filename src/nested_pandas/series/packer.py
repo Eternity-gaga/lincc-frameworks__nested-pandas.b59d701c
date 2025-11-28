@@ -92,19 +92,15 @@ def pack_flat(df: pd.DataFrame, name: str | None = None, *, on: None | str | lis
     """
 
     if on is not None:
-        df = df.set_index(on)
+        pass
     # pandas knows when index is pre-sorted, so it would do nothing if it is already sorted
     sorted_flat = df.sort_index(kind="stable")
     return pack_sorted_df_into_struct(sorted_flat, name=name)
 
 
-def pack_seq(
-    sequence: Sequence,
-    name: str | None = None,
-    *,
-    index: object = None,
-    dtype: NestedDtype | pd.ArrowDtype | pa.DataType | None = None,
-) -> pd.Series:
+def pack_seq(sequence: Sequence, name: (str | None)=None, *, index: object=
+    None, dtype: (NestedDtype | pd.ArrowDtype | pa.DataType | None)=None
+    ) ->pd.Series:
     """Pack a sequence of "flat" dataframes into a "nested" series.
 
     Parameters
@@ -124,15 +120,45 @@ def pack_seq(
     pd.Series
         Output series.
     """
-    if isinstance(sequence, pd.Series):
-        if index is None:
-            index = sequence.index
-        if name is None:
-            name = sequence.name
-
-    ext_array = NestedExtensionArray.from_sequence(sequence, dtype=dtype)
-    series = pd.Series(ext_array, index=index, name=name, copy=False)
-    return series
+    # Find first non-missing value to infer dtype if needed
+    if dtype is None:
+        for item in sequence:
+            if item is None or pd.isna(item):
+                continue
+            if isinstance(item, pd.DataFrame):
+                # Convert the first non-missing DataFrame to get the schema
+                struct_array = pa.StructArray.from_arrays(
+                    [pa.array(item[col]) for col in item.columns],
+                    names=item.columns
+                )
+                dtype = NestedDtype(struct_array.type)
+                break
+    
+    # Convert each item in sequence to appropriate pyarrow scalar
+    scalars = []
+    for item in sequence:
+        if item is None or pd.isna(item):
+            scalars.append(None)
+        elif isinstance(item, pd.DataFrame):
+            struct_scalar = pa.StructScalar.from_arrays(
+                [pa.scalar(item[col].values) for col in item.columns],
+                names=item.columns
+            )
+            scalars.append(struct_scalar)
+        else:
+            raise TypeError(f"Unsupported type in sequence: {type(item)}")
+    
+    # Create array from scalars
+    struct_array = pa.array(scalars, type=dtype.pyarrow_dtype if dtype is not None else None)
+    
+    # Create extension array and series
+    ext_array = NestedExtensionArray(struct_array)
+    return pd.Series(
+        ext_array,
+        index=index,
+        name=name,
+        copy=False
+    )
 
 
 def pack_sorted_df_into_struct(df: pd.DataFrame, name: str | None = None) -> pd.Series:

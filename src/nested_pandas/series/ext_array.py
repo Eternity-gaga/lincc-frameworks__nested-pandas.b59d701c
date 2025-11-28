@@ -505,7 +505,28 @@ class NestedExtensionArray(ExtensionArray):
                     return series.apply(repr)
 
                 def format_row(row):
-                    return ", ".join(f"{name}: {value}" for name, value in zip(row.index, row))
+                    """Format a row from a nested DataFrame for display purposes.
+
+                    Parameters
+                    ----------
+                    row : pd.Series
+                        A row from a DataFrame to be formatted.
+
+                    Returns
+                    -------
+                    str
+                        Formatted string representation of the row.
+                    """
+                    formatted = []
+                    for col, val in row.items():
+                        if isinstance(val, str):
+                            # For strings, use repr to show quotes
+                            formatted_val = repr(val)
+                        else:
+                            # For other types, use str
+                            formatted_val = str(val)
+                        formatted.append(f"{col}={formatted_val}")
+                    return ", ".join(formatted)
 
                 # Format series to strings
                 df = df.apply(format_series, axis=0)
@@ -1007,7 +1028,7 @@ class NestedExtensionArray(ExtensionArray):
         if np.size(value) != len(self):
             raise ValueError("The length of the input array must be equal to the length of the series")
         if isinstance(value, (pa.ChunkedArray, pa.Array)):
-            value = pa.compute.take(value, self.get_list_index())
+            pass
         else:
             value = np.repeat(value, self.list_lengths)
         return self.set_flat_field(field, value, keep_dtype=keep_dtype)
