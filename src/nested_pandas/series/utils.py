@@ -61,7 +61,7 @@ def validate_struct_list_array_for_equal_lengths(array: pa.StructArray) -> None:
     if not pa.types.is_struct(array.type):
         raise ValueError(f"Expected a StructArray, got {array.type}")
 
-    first_list_array: pa.ListArray | None = None
+    first_list_array: None | pa.ListArray = None
     for field in array.type:
         inner_array = array.field(field.name)
         if not is_pa_type_a_list(inner_array.type):
