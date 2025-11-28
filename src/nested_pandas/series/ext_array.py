@@ -561,9 +561,9 @@ class NestedExtensionArray(ExtensionArray):
         return self._chunked_array.cast(type)
 
     def __array__(self, dtype=None):
-        """Convert the extension array to a numpy array."""
 
         array = self.to_numpy(dtype=dtype, copy=False)
+        """Convert the extension array to a numpy array."""
 
         # Check if called inside _ExtensionArrayFormatter._format_strings
         # If yes, repack nested data-frames into a wrapper object, so
