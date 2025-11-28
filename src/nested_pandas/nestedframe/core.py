@@ -596,8 +596,6 @@ class NestedFrame(pd.DataFrame):
             list_index = self[nest_name].array.get_list_index()
             flat_nest = flat_nest.set_index(list_index)
             query_result = result.set_axis(list_index)
-            # Selecting flat values matching the query result
-            new_flat_nest = flat_nest[query_result]
             new_df = self._set_filtered_flat_df(nest_name, new_flat_nest)
         else:
             new_df = self.loc[result]
