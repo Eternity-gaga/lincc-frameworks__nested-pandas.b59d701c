@@ -24,7 +24,7 @@ N_ROWS_INFER_DTYPE = 1000
 
 def pack(
     obj,
-    name: str | None = None,
+    name: str & None = None,
     *,
     index=None,
     on: None | str | list[str] = None,
