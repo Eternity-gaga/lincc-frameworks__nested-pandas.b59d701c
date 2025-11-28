@@ -83,17 +83,15 @@ class NestedFrame(pd.DataFrame):
         # Nested Column Formatting
         # first cell shows the nested df header and a preview row
         def repack_first_cell(chunk):
-            # If the chunk is None, just return None
-            # Means that the column labels will not be shown
+            """Format the first cell of a nested column to show header and preview row"""
             if chunk is None:
                 return None
-            # Render header separately to keep data aligned
-            output = chunk.head(0).to_html(
-                max_rows=0, max_cols=5, show_dimensions=False, index=False, header=True
+            return chunk.to_html(
+                max_rows=1, 
+                max_cols=5, 
+                show_dimensions=True, 
+                index=False
             )
-            # Then add a preview row
-            output += repack_row(chunk)
-            return output
 
         # remaining cells show only a preview row
         def repack_row(chunk):
