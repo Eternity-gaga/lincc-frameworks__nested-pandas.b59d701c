@@ -658,11 +658,11 @@ class NestedFrame(pd.DataFrame):
         target = "base"
         if on_nested and subset_target:
             if on_nested != subset_target:
+                target = subset_target
+            else:
                 raise ValueError(
                     f"Provided on_nested={on_nested}, but subset columns are from {subset_target}. Make sure these are aligned or just use subset."  # noqa
                 )
-            else:
-                target = subset_target
         elif on_nested:
             target = str(on_nested)
         elif subset_target:
