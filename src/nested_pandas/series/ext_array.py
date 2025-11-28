@@ -493,8 +493,6 @@ class NestedExtensionArray(ExtensionArray):
             def box_formatter(value):
                 if value is pd.NA:
                     return str(pd.NA)
-                # Select first few rows
-                df = value.iloc[:NESTED_EXTENSION_ARRAY_FORMATTING_MAX_ITEMS_TO_SHOW]
                 # Format to strings using Pandas default formatters
 
                 def format_series(series):
