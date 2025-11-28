@@ -796,9 +796,9 @@ class NestedExtensionArray(ExtensionArray):
         return np.asarray(list_lengths)
 
     @property
-    def flat_length(self) -> int:
+    def flat_length(self) ->int:
         """Length of the flat arrays"""
-        return pa.compute.sum(self.list_lengths).as_py()
+        return int(np.sum(self.list_lengths))
 
     @property
     def num_chunks(self) -> int:
