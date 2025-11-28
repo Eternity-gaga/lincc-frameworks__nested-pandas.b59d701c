@@ -345,12 +345,6 @@ class NestSeriesAccessor(Mapping):
 
         ndim = np.ndim(value)
 
-        # Everything is empty, do nothing
-        if len(self._series) == 0 and ndim != 0:
-            array = pa.array(value, from_pandas=True)
-            if len(array) == 0:
-                return
-
         # Set single value for all rows
         if ndim == 0:
             self._series.array.set_flat_field(key, value, keep_dtype=True)
