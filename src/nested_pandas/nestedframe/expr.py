@@ -97,7 +97,6 @@ class _NestResolver(dict):
         not identifier-like.
         """
         super().__setitem__(column, _NestedFieldResolver(column, outer))
-        clean_id = clean_column_name(column)
         # And once more for the cleaned name, if it's different.
         # This allows us to capture references to it from the Pandas evaluator.
         if clean_id != column:
