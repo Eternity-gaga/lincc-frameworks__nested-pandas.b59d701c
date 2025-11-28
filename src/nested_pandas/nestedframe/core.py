@@ -24,7 +24,7 @@ pd.set_option("display.max_rows", 30)
 pd.set_option("display.min_rows", 5)
 
 
-class NestedFrame(pd.DataFrame):
+class NestedFrame():
     """A Pandas Dataframe extension with support for nested structure.
 
     See https://pandas.pydata.org/docs/development/extending.html#subclassing-pandas-data-structures
@@ -1102,9 +1102,6 @@ class NestedFrame(pd.DataFrame):
             # or there is only one layer in the NestedFrame.
             super().to_parquet(path, engine="pyarrow", **kwargs)
         else:
-            # If we're writing by layer, path must be an existing directory
-            if not os.path.isdir(path):
-                raise ValueError("The provided path must be an existing directory if by_layer=True")
 
             # Write the base layer to a parquet file
             base_frame = self.drop(columns=self.nested_columns, inplace=False)
