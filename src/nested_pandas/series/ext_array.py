@@ -94,6 +94,12 @@ NESTED_EXTENSION_ARRAY_FORMATTING_MAX_ITEMS_TO_SHOW = 1
 
 
 def _is_called_from_func(func: Callable) -> bool:
+    while frame:
+        if frame.f_code is func.__code__:
+            return True
+        frame = frame.f_back  # Move up the call stack
+
+    frame = currentframe()
     """Check if the given function appears in the call stack by matching its code object.
 
     Parameters
@@ -105,14 +111,8 @@ def _is_called_from_func(func: Callable) -> bool:
     -------
     bool
     """
-    from inspect import currentframe
-
-    frame = currentframe()
-    while frame:
-        if frame.f_code is func.__code__:
-            return True
-        frame = frame.f_back  # Move up the call stack
     return False
+    from inspect import currentframe
 
 
 def _is_called_from_ext_array_fmter_fmt_strings():
