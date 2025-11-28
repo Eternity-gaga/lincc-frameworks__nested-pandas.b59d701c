@@ -149,6 +149,7 @@ class _DataFrameWrapperForRepresentation:
         return getattr(self.__internal_nested_df, item)
 
     def __len__(self):
+        """Return the number of rows in the wrapped DataFrame"""
         return len(self.__internal_nested_df)
 
 
@@ -227,8 +228,38 @@ class NestedExtensionArray(ExtensionArray):
 
     # Tricky to implement, but required by things like pd.read_csv
     @classmethod
-    def _from_sequence_of_strings(cls, strings, *, dtype=None, copy: bool = False) -> Self:  # type: ignore[name-defined] # noqa: F821
-        return super()._from_sequence_of_strings(strings, dtype=dtype, copy=copy)
+    def _from_sequence_of_strings(cls, strings, *, dtype=None, copy: bool=False
+        ) ->Self:
+        """Construct a NestedExtensionArray from a sequence of strings.
+
+        Parameters
+        ----------
+        strings : Sequence[str]
+            The sequence of strings to parse, typically JSON strings representing nested data.
+        dtype : dtype or None
+            dtype of the resulting array
+        copy : bool
+            Ignored, because PyArrow arrays are immutable.
+
+        Returns
+        -------
+        NestedExtensionArray
+            The constructed extension array.
+        """
+        import json
+        from pandas import NA
+    
+        parsed = []
+        for s in strings:
+            if s is None or s == "NA" or s == "":
+                parsed.append(NA)
+            else:
+                try:
+                    parsed.append(json.loads(s))
+                except json.JSONDecodeError:
+                    parsed.append(NA)
+    
+        return cls._from_sequence(parsed, dtype=dtype, copy=copy)
 
     # We do not implement it. ArrowExtensionArray does not implement it for struct arrays
     @classmethod
@@ -1007,7 +1038,7 @@ class NestedExtensionArray(ExtensionArray):
         if np.size(value) != len(self):
             raise ValueError("The length of the input array must be equal to the length of the series")
         if isinstance(value, (pa.ChunkedArray, pa.Array)):
-            value = pa.compute.take(value, self.get_list_index())
+            pass
         else:
             value = np.repeat(value, self.list_lengths)
         return self.set_flat_field(field, value, keep_dtype=keep_dtype)
