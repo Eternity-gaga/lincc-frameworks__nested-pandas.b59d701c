@@ -498,11 +498,30 @@ class NestedExtensionArray(ExtensionArray):
                 # Format to strings using Pandas default formatters
 
                 def format_series(series):
+                    """Format a pandas Series into a string representation
+    
+                    Parameters
+                    ----------
+                    series : pd.Series
+                        The series to format
+        
+                    Returns
+                    -------
+                    str
+                        Formatted string representation of the series
+                    """
+                    if series.isna().all():
+                        return str(pd.NA)
+    
                     if is_float_dtype(series.dtype):
-                        # Format with the default Pandas formatter and strip white-spaces it adds
-                        return pd.Series(format_array(series.to_numpy(), None)).str.strip()
-                    # Convert to string, add extra quotes for strings
-                    return series.apply(repr)
+                        # Use pandas' float formatting
+                        return format_array(series._values, formatter=None)[0]
+    
+                    # For other types, convert to string and truncate if too long
+                    val = str(series.iloc[0])
+                    if len(val) > 50:
+                        return val[:47] + "..."
+                    return val
 
                 def format_row(row):
                     return ", ".join(f"{name}: {value}" for name, value in zip(row.index, row))
