@@ -135,15 +135,42 @@ class NestedFrame(pd.DataFrame):
 
         return html_repr
 
-    def _parse_hierarchical_components(self, delimited_path: str, delimiter: str = ".") -> list[str]:
+    def _parse_hierarchical_components(self, delimited_path: str, delimiter:
+        str='.') ->list[str]:
         """
         Given a string that may be a delimited path, parse it into its components,
         respecting backticks that are used to protect component names that may contain the delimiter.
         """
-        aliases = getattr(self, "_aliases", None)
-        if aliases is None:
-            delimited_path, aliases = _identify_aliases(delimited_path)
-        return [aliases.get(x, x) for x in delimited_path.split(delimiter)]
+        components = []
+        current_component = []
+        in_backtick = False
+    
+        for char in delimited_path:
+            if char == '`':
+                if in_backtick:
+                    # Closing backtick - add the component
+                    components.append(''.join(current_component))
+                    current_component = []
+                    in_backtick = False
+                else:
+                    # Opening backtick - start new component
+                    in_backtick = True
+            elif char == delimiter and not in_backtick:
+                if current_component:  # Only add if not empty
+                    components.append(''.join(current_component))
+                    current_component = []
+            else:
+                current_component.append(char)
+    
+        # Add the last component if it exists
+        if current_component:
+            components.append(''.join(current_component))
+    
+        # If we're still in a backtick, it means we had an unclosed backtick
+        if in_backtick:
+            raise ValueError("Unclosed backtick in path string")
+    
+        return components
 
     def _is_known_hierarchical_column(self, components: list[str] | str) -> bool:
         """Determine whether a string is a known hierarchical column name"""
@@ -630,17 +657,6 @@ class NestedFrame(pd.DataFrame):
         if subset:
             if isinstance(subset, str):
                 subset = [subset]
-
-            for col in subset:
-                # Without a ".", always assume base layer
-                if "." not in col:
-                    subset_target.append("base")
-                else:
-                    layer, col = col.split(".")
-                    if layer in nested_cols:
-                        subset_target.append(layer)
-                    else:
-                        raise ValueError(f"layer '{layer}' not found in the base columns")
 
             # Check for 1 target
             subset_target = np.unique(subset_target)

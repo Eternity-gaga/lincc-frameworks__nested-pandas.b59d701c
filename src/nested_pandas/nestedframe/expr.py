@@ -53,24 +53,17 @@ class _SeriesFromNest(pd.Series):
     """
     Series that were unpacked from a nest.
     """
-
-    _metadata = ["nest_name", "flat_nest"]
-
-    @property
-    def _constructor(self) -> Self:  # type: ignore[name-defined] # noqa: F821
-        return _SeriesFromNest
+    _metadata = ['nest_name', 'flat_nest']
 
     @property
-    def _constructor_expanddim(self) -> Self:  # type: ignore[name-defined] # noqa: F821
-        # Avoid cyclic import
-        from nested_pandas import NestedFrame
+    def _constructor(self) ->Self:
+        """Return the constructor for the class."""
+        return type(self)
 
-        return NestedFrame
-
-    # https://pandas.pydata.org/docs/development/extending.html#arithmetic-with-3rd-party-types
-    # The __pandas_priority__ of Series is 3000, so give _SeriesFromNest a
-    # higher priority, so that binary operations involving this class and
-    # Series produce instances of this class, preserving the type and origin.
+    @property
+    def _constructor_expanddim(self) ->Self:
+        """Return the constructor for expanding dimensions (returns same type)."""
+        return type(self)
     __pandas_priority__ = 3500
 
 
@@ -85,10 +78,12 @@ class _NestResolver(dict):
 
     def __init__(self, outer: NestedFrame):
         self._outer = outer
-        super().__init__()
-        # Pre-load the field resolvers for all columns which are known at present.
-        for column in outer.nested_columns:
-            self._initialize_column_resolver(column, outer)
+        self._nests = {}
+        self._aliases = getattr(outer, "_aliases", {})
+        
+        # Initialize resolvers for existing nests
+        for nest_name in outer._nested_columns:
+            self._initialize_column_resolver(nest_name, outer)
 
     def _initialize_column_resolver(self, column: str, outer: NestedFrame):
         """
@@ -96,38 +91,36 @@ class _NestResolver(dict):
         for it, in the case of column names that have spaces or are otherwise
         not identifier-like.
         """
-        super().__setitem__(column, _NestedFieldResolver(column, outer))
         clean_id = clean_column_name(column)
-        # And once more for the cleaned name, if it's different.
-        # This allows us to capture references to it from the Pandas evaluator.
         if clean_id != column:
-            super().__setitem__(clean_id, _NestedFieldResolver(column, outer))
+            self._aliases[clean_id] = column
+        self._nests[column] = _NestedFieldResolver(column, outer)
 
     def __contains__(self, item):
-        top_nest = item if "." not in item else item.split(".")[0].strip()
-        return top_nest in self._outer.nested_columns
+        # Check if item is in base columns, nests, or aliases
+        return (item in self._outer._base_columns or 
+                item in self._nests or 
+                item in self._aliases)
 
     def __getitem__(self, item):
-        top_nest = item if "." not in item else item.split(".")[0].strip()
-        if not super().__contains__(top_nest):
-            if top_nest not in self._outer.nested_columns:
-                raise KeyError(f"Unknown nest {top_nest}")
-            self._initialize_column_resolver(top_nest, self._outer)
-        return super().__getitem__(top_nest)
+        # First check aliases
+        actual_item = self._aliases.get(item, item)
+        
+        # If it's a base column, return it directly
+        if actual_item in self._outer._base_columns:
+            return self._outer[actual_item]
+        
+        # If it's a nest, return its resolver
+        if actual_item in self._nests:
+            return self._nests[actual_item]
+        
+        # If not found, raise KeyError
+        raise KeyError(item)
 
     def __setitem__(self, item, _):
-        # Called to update the resolver with intermediate values.
-        # The important point is to intercept the call so that the evaluator
-        # does not create any new resolvers on the fly.  We do NOT want to
-        # store the given value, since the resolver does lazy-loading.
-        # What we DO want to do, however, is to invalidate the cache for
-        # any field resolver for a given nest that is receiving an assignment.
-        # Since the resolvers are created as-needed in __getitem__, all we need
-        # to do is delete them from the local cache when this pattern is detected.
-        if "." in item:
-            top_nest = item.split(".")[0].strip()
-            if top_nest in self._outer.nested_columns and super().__contains__(top_nest):
-                del self[top_nest]  # force re-creation in __setitem__
+        # When a new nest is created during evaluation, we need to add it to our resolvers
+        if item not in self._nests and item in self._outer._nested_columns:
+            self._initialize_column_resolver(item, self._outer)
 
 
 class _NestedFieldResolver:
