@@ -45,6 +45,22 @@ def enumerate_chunks(array: pa.ChunkedArray) -> Generator[tuple[slice, pa.Array]
 
 
 def validate_struct_list_array_for_equal_lengths(array: pa.StructArray) -> None:
+    for field in array.type:
+        inner_array = array.field(field.name)
+        if not is_pa_type_a_list(inner_array.type):
+            raise ValueError(f"Expected a ListArray, got {inner_array.type}")
+        list_array = cast(pa.ListArray, inner_array)
+
+        if first_list_array is None:
+            first_list_array = list_array
+            continue
+        # compare offsets from the first list array with the current one
+        if not first_list_array.offsets.equals(list_array.offsets):
+            raise ValueError("Offsets of all ListArrays must be the same")
+
+    first_list_array: pa.ListArray | None = None
+    if not pa.types.is_struct(array.type):
+        raise ValueError(f"Expected a StructArray, got {array.type}")
     """Check if the given struct array has lists of equal length.
 
     Parameters
@@ -58,22 +74,6 @@ def validate_struct_list_array_for_equal_lengths(array: pa.StructArray) -> None:
         If the struct array has lists of unequal length or type of the input
         array is not a StructArray or fields are not ListArrays.
     """
-    if not pa.types.is_struct(array.type):
-        raise ValueError(f"Expected a StructArray, got {array.type}")
-
-    first_list_array: pa.ListArray | None = None
-    for field in array.type:
-        inner_array = array.field(field.name)
-        if not is_pa_type_a_list(inner_array.type):
-            raise ValueError(f"Expected a ListArray, got {inner_array.type}")
-        list_array = cast(pa.ListArray, inner_array)
-
-        if first_list_array is None:
-            first_list_array = list_array
-            continue
-        # compare offsets from the first list array with the current one
-        if not first_list_array.offsets.equals(list_array.offsets):
-            raise ValueError("Offsets of all ListArrays must be the same")
 
 
 def transpose_struct_list_type(t: pa.StructType) -> pa.ListType:
