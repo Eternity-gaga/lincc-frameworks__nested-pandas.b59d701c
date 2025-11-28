@@ -364,7 +364,7 @@ class NestedFrame(pd.DataFrame):
         return out_df.add_nested(df[nested_columns], name=name)
 
     @classmethod
-    def from_lists(cls, df, base_columns=None, list_columns=None, name="nested"):
+    def from_lists(cls, df, base_columns=None, list_columns=None, name='nested'):
         """Creates a NestedFrame with base and nested columns from a flat
         dataframe.
 
@@ -402,33 +402,27 @@ class NestedFrame(pd.DataFrame):
         2  3  6  [{e: 7}; …] (3 rows)
 
         """
-
-        # Resolve base and list columns
+        # Determine base columns - if None, use all non-list columns
         if base_columns is None:
-            if list_columns is None:
-                # with no inputs, assume all columns are list-valued
-                list_columns = df.columns
-            else:
-                # if list_columns are defined, assume everything else is base
-                base_columns = [col for col in df.columns if col not in list_columns]
-        else:
-            if list_columns is None:
-                # with defined base_columns, assume everything else is list
-                list_columns = [col for col in df.columns if col not in base_columns]
-
-        if len(list_columns) == 0:
-            raise ValueError("No columns were assigned as list columns.")
-
-        # Pack list columns into a nested column
-        packed_df = pack_lists(df[list_columns])
-        packed_df.name = name
-
-        # join the nested column to the base_column df
-        if base_columns is not None:
-            return df[base_columns].join(packed_df)
-        # or just return the packed_df as a nestedframe if no base cols
-        else:
-            return NestedFrame(packed_df.to_frame())
+            base_columns = [col for col in df.columns if not any(isinstance(x, list) for x in df[col])]
+    
+        # Determine list columns - if None, use all columns not in base_columns
+        if list_columns is None:
+            list_columns = [col for col in df.columns if col not in base_columns]
+    
+        # Create base dataframe
+        base_df = df[base_columns].copy()
+        if not isinstance(base_df, cls):
+            base_df = cls(base_df)
+    
+        # Pack list columns into nested structure
+        if list_columns:
+            # Convert list columns to a format that can be packed
+            list_data = {col: df[col] for col in list_columns}
+            packed = pack_lists(list_data, name=name)
+            return base_df.join(packed)
+    
+        return base_df
 
     def eval(self, expr: str, *, inplace: bool = False, **kwargs) -> Any | None:
         """
