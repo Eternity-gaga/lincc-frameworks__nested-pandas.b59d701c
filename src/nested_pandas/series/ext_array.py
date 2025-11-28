@@ -1007,7 +1007,7 @@ class NestedExtensionArray(ExtensionArray):
         if np.size(value) != len(self):
             raise ValueError("The length of the input array must be equal to the length of the series")
         if isinstance(value, (pa.ChunkedArray, pa.Array)):
-            value = pa.compute.take(value, self.get_list_index())
+            pass
         else:
             value = np.repeat(value, self.list_lengths)
         return self.set_flat_field(field, value, keep_dtype=keep_dtype)
