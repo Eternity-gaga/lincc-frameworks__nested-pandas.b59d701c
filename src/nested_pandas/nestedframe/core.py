@@ -194,38 +194,26 @@ class NestedFrame(pd.DataFrame):
 
     def __setitem__(self, key, value):
         """Adds custom __setitem__ behavior for nested columns"""
+        if not isinstance(key, str):
+            return super().__setitem__(key, value)
+
+        # Check if key is a base column first
+        if key in self.columns:
+            return super().__setitem__(key, value)
+    
         components = self._parse_hierarchical_components(key)
-        # Replacing or adding columns to a nested structure
-        # Allows statements like ndf["nested.t"] = ndf["nested.t"] - 5
-        # Or ndf["nested.base_t"] = ndf["nested.t"] - 5
-        # Performance note: This requires building a new nested structure
-        # TODO: Support assignment of a new column to an existing nested col from a list series
-        if self._is_known_hierarchical_column(components) or (
-            len(components) > 1 and components[0] in self.nested_columns
-        ):
-            if len(components) != 2:
-                raise ValueError(f"Only one level of nesting is supported; given {key}")
-            nested, field = components
-            # Support a special case of embedding a base column into a nested column, with values being
-            # repeated in each nested list-array.
-            if isinstance(value, pd.Series) and self.index.equals(value.index):
-                new_nested_series = self[nested].nest.with_filled_field(field, value)
-            else:
-                new_nested_series = self[nested].nest.with_flat_field(field, value)
-            return super().__setitem__(nested, new_nested_series)
+        # Check cleaned key in case backticks were used
+        cleaned_key = ".".join(components)
+        if cleaned_key in self.columns:
+            return super().__setitem__(cleaned_key, value)
 
-        # Adding a new nested structure from a column
-        # Allows statements like ndf["new_nested.t"] = ndf["nested.t"] - 5
-        if len(components) > 1:
-            new_nested, field = components
-            if isinstance(value, pd.Series):
-                value.name = field
-                value = value.to_frame()
-            new_df = self.add_nested(value, name=new_nested)
-            self._update_inplace(new_df)
-            return None
-
-        return super().__setitem__(key, value)
+        # Handle nested column assignment
+        if self._is_known_hierarchical_column(components):
+            nested = components[0]
+            field = ".".join(components[1:])
+            self[nested].nest.set_field(field, value)
+        else:
+            raise KeyError(f"Column '{cleaned_key}' not found in nested columns or base columns")
 
     def add_nested(
         self,
