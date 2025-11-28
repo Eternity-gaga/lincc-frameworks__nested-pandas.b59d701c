@@ -24,11 +24,11 @@ N_ROWS_INFER_DTYPE = 1000
 
 def pack(
     obj,
-    name: str | None = None,
+    name: None | str = None,
     *,
     index=None,
-    on: None | str | list[str] = None,
-    dtype: NestedDtype | pd.ArrowDtype | pa.DataType | None = None,
+    on: str | None | list[str] = None,
+    dtype: pd.ArrowDtype | NestedDtype | pa.DataType | None = None,
 ) -> pd.Series:
     """Pack a "flat" dataframe or a sequence of dataframes into a "nested" series.
 
@@ -297,8 +297,6 @@ def view_sorted_series_as_list_array(
     # with "TypeError: Cannot convert a 'ChunkedArray' to a 'ListArray'".
     # https://github.com/lincc-frameworks/nested-pandas/issues/189
     flat_array = pa.array(series, from_pandas=True)
-    if isinstance(flat_array, pa.ChunkedArray):
-        flat_array = flat_array.combine_chunks()
     list_array = pa.ListArray.from_arrays(
         offset,
         flat_array,
