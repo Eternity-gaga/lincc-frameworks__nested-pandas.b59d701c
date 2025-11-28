@@ -656,8 +656,6 @@ class NestedExtensionArray(ExtensionArray):
     _dtype: NestedDtype
 
     def __init__(self, values: pa.Array | pa.ChunkedArray, *, validate: bool = True) -> None:
-        if isinstance(values, pa.Array):
-            values = pa.chunked_array([values])
 
         # Convert list-struct array to struct-list array
         if is_pa_type_a_list(values.type):
