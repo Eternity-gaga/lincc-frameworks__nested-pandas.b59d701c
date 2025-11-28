@@ -718,7 +718,10 @@ class NestedExtensionArray(ExtensionArray):
     @property
     def chunked_list_struct_array(self) -> pa.ChunkedArray:
         """Chunked list-struct view over the extension array"""
-        return self._list_array
+        list_chunks = []
+        for struct_chunk in self._chunked_array.iterchunks():
+            list_chunks.append(transpose_struct_list_array(struct_chunk, validate=False))
+        return pa.chunked_array(list_chunks)
 
     @staticmethod
     def _validate(array: pa.ChunkedArray) -> None:
@@ -864,7 +867,8 @@ class NestedExtensionArray(ExtensionArray):
 
         return type(self)(pa_array, validate=False)
 
-    def set_flat_field(self, field: str, value: ArrayLike, *, keep_dtype: bool = False) -> None:
+    def set_flat_field(self, field: str, value: ArrayLike, *, keep_dtype: bool=
+        False) ->None:
         """Set the field from flat-array of values
 
         Note that if this updates the dtype, it would not affect the dtype of
@@ -882,39 +886,62 @@ class NestedExtensionArray(ExtensionArray):
             field will be kept. If False, the dtype of the field will be
             inferred from the input value.
         """
-        # TODO: optimize for the case when the input is a pa.ChunkedArray
-
         if keep_dtype:
             if field not in self.field_names:
                 raise ValueError(
                     "If keep_dtype is True, the field must exist in the series. "
                     f"Got: {field}, available: {self.field_names}"
                 )
-            # Get the current element type of list-array
             pa_type = self._chunked_array.chunk(0).field(field).type.value_type
         else:
             pa_type = None
-
-        if np.ndim(value) == 0:
-            value = np.repeat(value, self.flat_length)
 
         try:
             pa_array = pa.array(value, from_pandas=True, type=pa_type)
         except (ValueError, TypeError) as e:
             raise TypeError(
-                f"New values must be convertible to the existing element pyarrow type, {pa_type}. "
-                "If you want to replace field with values of a new type, use series.nest.with_flat_field() "
-                "or NestedExtensionArray.set_flat_field(..., keep_dtype=False) instead."
+                f"New values must be convertible to the existing field type, {pa_type}. "
+                "If you want to replace field with values of a new type, use keep_dtype=False."
             ) from e
 
         if len(pa_array) != self.flat_length:
-            raise ValueError("The input must be a struct_scalar or have the same length as the flat arrays")
+            raise ValueError(
+                f"Length of values ({len(pa_array)}) does not match "
+                f"total number of elements in nested lists ({self.flat_length})"
+            )
 
-        if isinstance(pa_array, pa.ChunkedArray):
-            pa_array = pa_array.combine_chunks()
-        list_array = pa.ListArray.from_arrays(values=pa_array, offsets=self.list_offsets)
+        # Split the flat array into chunks matching the list structure
+        chunks = []
+        offset = 0
+        for chunk in self._chunked_array.iterchunks():
+            struct_array = cast(pa.StructArray, chunk)
+            list_lengths = [len(struct_array.field(field)) for field in struct_array.type]
+            chunk_length = sum(list_lengths)
+            chunk_values = pa_array.slice(offset, chunk_length)
+            offset += chunk_length
 
-        return self.set_list_field(field, list_array, keep_dtype=keep_dtype)
+            # Split chunk_values into lists according to list_lengths
+            list_offsets = [0]
+            for length in list_lengths:
+                list_offsets.append(list_offsets[-1] + length)
+            list_array = pa.ListArray.from_arrays(list_offsets, chunk_values)
+
+            # Build new struct array
+            struct_dict = {}
+            for pa_field in struct_array.type:
+                if pa_field.name == field:
+                    struct_dict[field] = list_array
+                else:
+                    struct_dict[pa_field.name] = struct_array.field(pa_field.name)
+        
+            # If new field, add it to the struct
+            if field not in struct_dict:
+                struct_dict[field] = list_array
+
+            new_struct = pa.StructArray.from_arrays(struct_dict.values(), struct_dict.keys())
+            chunks.append(new_struct)
+
+        self._replace_chunked_array(pa.chunked_array(chunks), validate=True)
 
     def set_list_field(self, field: str, value: ArrayLike, *, keep_dtype: bool = False) -> None:
         """Set the field from list-array
