@@ -159,10 +159,6 @@ class NestedFrame(pd.DataFrame):
 
     def _is_known_column(self, components: list[str] | str) -> bool:
         """Determine whether a list of field components describes a known column name"""
-        if isinstance(components, str):
-            components = self._parse_hierarchical_components(components)
-        if ".".join(components) in self.columns:
-            return True
         return self._is_known_hierarchical_column(components)
 
     def __getitem__(self, item):
@@ -1038,11 +1034,6 @@ class NestedFrame(pd.DataFrame):
             extra_args = args[len(requested_columns) :]
 
         iterators = []
-        for layer, col in requested_columns:
-            if layer == "base":
-                iterators.append(self[col])
-            else:
-                iterators.append(self[layer].array.iter_field_lists(col))
 
         results = [func(*cols, *extra_args, **kwargs) for cols in zip(*iterators)]
         results_nf = NestedFrame(results, index=self.index)
