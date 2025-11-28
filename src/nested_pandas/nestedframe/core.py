@@ -430,7 +430,7 @@ class NestedFrame(pd.DataFrame):
         else:
             return NestedFrame(packed_df.to_frame())
 
-    def eval(self, expr: str, *, inplace: bool = False, **kwargs) -> Any | None:
+    def eval(self, expr: str, *, inplace: bool=False, **kwargs) ->(Any | None):
         """
 
         Evaluate a string describing operations on NestedFrame columns.
@@ -466,15 +466,42 @@ class NestedFrame(pd.DataFrame):
         --------
         https://pandas.pydata.org/docs/reference/api/pandas.eval.html
         """
-        _, aliases = _identify_aliases(expr)
-        self._aliases: dict[str, str] | None = aliases
-
-        kwargs["resolvers"] = tuple(kwargs.get("resolvers", ())) + (_NestResolver(self),)
-        kwargs["inplace"] = inplace
-        kwargs["parser"] = "nested-pandas"
-        answer = super().eval(expr, **kwargs)
-        self._aliases = None
-        return answer
+        # Check if expression contains nested column references
+        nest_names = self.extract_nest_names(expr, **kwargs)
+    
+        if not nest_names:
+            # If no nested columns referenced, use standard pandas eval
+            return super().eval(expr, inplace=inplace, **kwargs)
+    
+        if len(nest_names) > 1:
+            raise ValueError("Cannot evaluate expressions that reference multiple nested columns")
+    
+        # Get the nested column name
+        nest_name = next(iter(nest_names))
+    
+        # Evaluate the expression on the unpacked nested series
+        result = self[nest_name].nest.eval(expr, **kwargs)
+    
+        if inplace:
+            if isinstance(result, _SeriesFromNest):
+                # For nested results, update the nested column
+                self[nest_name] = result.repack()
+            else:
+                # For scalar results, update the base column
+                if "=" in expr:
+                    # Handle assignment case
+                    target = expr.split("=")[0].strip()
+                    self[target] = result
+            return None
+        else:
+            if isinstance(result, _SeriesFromNest):
+                # For nested results, return a new NestedFrame with the updated nested column
+                new_df = self.copy()
+                new_df[nest_name] = result.repack()
+                return new_df
+            else:
+                # For scalar results, return the result directly
+                return result
 
     def extract_nest_names(
         self,
@@ -1070,7 +1097,7 @@ class NestedFrame(pd.DataFrame):
 
         return results_nf
 
-    def to_parquet(self, path, by_layer=False, **kwargs) -> None:
+    def to_parquet(self, path, by_layer=False, **kwargs) ->None:
         """Creates parquet file(s) with the data of a NestedFrame, either
         as a single parquet file where each nested dataset is packed into its
         own column or as an individual parquet file for each layer.
@@ -1098,21 +1125,21 @@ class NestedFrame(pd.DataFrame):
         None
         """
         if not by_layer:
-            # We just defer to the pandas to_parquet method if we're not writing by layer
-            # or there is only one layer in the NestedFrame.
-            super().to_parquet(path, engine="pyarrow", **kwargs)
-        else:
-            # If we're writing by layer, path must be an existing directory
-            if not os.path.isdir(path):
-                raise ValueError("The provided path must be an existing directory if by_layer=True")
+            # Write entire frame to single parquet file
+            super().to_parquet(path, engine='pyarrow', **kwargs)
+            return
 
-            # Write the base layer to a parquet file
-            base_frame = self.drop(columns=self.nested_columns, inplace=False)
-            base_frame.to_parquet(os.path.join(path, "base.parquet"), by_layer=False, **kwargs)
+        # Create directory if it doesn't exist
+        os.makedirs(path, exist_ok=True)
 
-            # Write each nested layer to a parquet file
-            for layer in self.all_columns:
-                if layer != "base":
-                    path_layer = os.path.join(path, f"{layer}.parquet")
-                    self[layer].nest.to_flat().to_parquet(path_layer, engine="pyarrow", **kwargs)
-        return None
+        # Write base layer
+        base_path = os.path.join(path, "base.parquet")
+        base_cols = [col for col in self.columns if col not in self.nested_columns]
+        if base_cols:
+            self[base_cols].to_parquet(base_path, engine='pyarrow', **kwargs)
+
+        # Write each nested layer
+        for nested_col in self.nested_columns:
+            nested_path = os.path.join(path, f"{nested_col}.parquet")
+            flat_nested = self[nested_col].nest.to_flat()
+            flat_nested.to_parquet(nested_path, engine='pyarrow', **kwargs)
