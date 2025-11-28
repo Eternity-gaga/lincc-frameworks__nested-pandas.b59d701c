@@ -73,8 +73,6 @@ class NestedDtype(ExtensionDtype):
             If the string is not a valid nested type string or if the element types
             are parametric pyarrow types.
         """
-        if not string.startswith("nested<") or not string.endswith(">"):
-            raise TypeError("Not a valid nested type string, expected 'nested<...>'")
         fields_str = string.removeprefix("nested<").removesuffix(">")
 
         field_strings = fields_str.split(", ")
@@ -88,11 +86,6 @@ class NestedDtype(ExtensionDtype):
                     "Not a valid nested type string, expected 'nested<x: [type], ...>', got invalid field "
                     f"string '{field_string}'"
                 ) from e
-            if not field_type.startswith("[") or not field_type.endswith("]"):
-                raise TypeError(
-                    "Not a valid nested type string, expected 'nested<x: [type], ...>', got invalid field "
-                    f"type string '{field_type}'"
-                )
 
             value_type = field_type.removeprefix("[").removesuffix("]")
             # We follow ArrowDtype implementation heere and do not try to parse complex types
