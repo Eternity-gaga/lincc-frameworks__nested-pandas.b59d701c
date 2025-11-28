@@ -175,7 +175,6 @@ class NestedFrame(pd.DataFrame):
         # dots and backticks.
         if item in self.columns:
             return super().__getitem__(item)
-        components = self._parse_hierarchical_components(item)
         # One more check on the entirety of the item name, in case backticks were used
         # (even if they weren't necessary).
         cleaned_item = ".".join(components)
@@ -186,7 +185,6 @@ class NestedFrame(pd.DataFrame):
         # flat series is chosen over list series for utility
         # e.g. native ability to do something like ndf["nested.a"] + 3
         if self._is_known_hierarchical_column(components):
-            nested = components[0]
             field = ".".join(components[1:])
             return self[nested].nest.get_flat_series(field)
         else:
