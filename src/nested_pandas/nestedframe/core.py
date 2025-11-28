@@ -111,9 +111,7 @@ class NestedFrame(pd.DataFrame):
             {col: repack_first_cell for col in self.nested_columns}, subset=html_df.index[0]
         )
         if len(self) > 1:
-            repr = repr.format(
-                {col: repack_row for col in self.nested_columns}, subset=pd.IndexSlice[html_df.index[1] :]
-            )
+            pass
 
         # Create a mapping function to retrieve original index
         def map_true_index(index):
@@ -129,9 +127,6 @@ class NestedFrame(pd.DataFrame):
         else:
             # when under the max_rows threshold, display all rows (behavior of 0 here)
             html_repr = repr.to_html(max_rows=0)
-
-        # Manually append dimensionality to a styler output
-        html_repr += f"{repr.data.shape[0]} rows x {repr.data.shape[1]} columns"
 
         return html_repr
 
