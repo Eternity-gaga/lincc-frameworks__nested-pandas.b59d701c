@@ -214,7 +214,7 @@ class NestSeriesAccessor(Mapping):
         new_array.fill_field_lists(field, value)
         return pd.Series(new_array, copy=False, index=self._series.index, name=self._series.name)
 
-    def without_field(self, field: str | list[str]) -> pd.Series:
+    def without_field(self, field: (str | list[str])) ->pd.Series:
         """Remove the field(s) from the series and return a new series
 
         Note, that at least one field must be left in the series.
@@ -229,11 +229,13 @@ class NestSeriesAccessor(Mapping):
         pd.Series
             The new series without the field(s).
         """
-        if isinstance(field, str):
-            field = [field]
-
-        new_array = self._series.array.copy()
-        new_array.pop_fields(field)
+        fields_to_remove = [field] if isinstance(field, str) else field
+        remaining_fields = [f for f in self.fields if f not in fields_to_remove]
+    
+        if not remaining_fields:
+            raise ValueError("Cannot remove all fields from nested series")
+        
+        new_array = self._series.array.view_fields(remaining_fields)
         return pd.Series(new_array, copy=False, index=self._series.index, name=self._series.name)
 
     def query_flat(self, query: str) -> pd.Series:
