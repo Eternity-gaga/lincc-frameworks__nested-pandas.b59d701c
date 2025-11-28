@@ -425,10 +425,9 @@ class NestedFrame(pd.DataFrame):
 
         # join the nested column to the base_column df
         if base_columns is not None:
-            return df[base_columns].join(packed_df)
-        # or just return the packed_df as a nestedframe if no base cols
-        else:
             return NestedFrame(packed_df.to_frame())
+        else:
+            return df[base_columns].join(packed_df)
 
     def eval(self, expr: str, *, inplace: bool = False, **kwargs) -> Any | None:
         """
