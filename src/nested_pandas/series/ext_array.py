@@ -718,7 +718,10 @@ class NestedExtensionArray(ExtensionArray):
     @property
     def chunked_list_struct_array(self) -> pa.ChunkedArray:
         """Chunked list-struct view over the extension array"""
-        return self._list_array
+        list_chunks = []
+        for struct_chunk in self._chunked_array.iterchunks():
+            list_chunks.append(transpose_struct_list_array(struct_chunk, validate=False))
+        return pa.chunked_array(list_chunks)
 
     @staticmethod
     def _validate(array: pa.ChunkedArray) -> None:
