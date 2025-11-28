@@ -755,7 +755,17 @@ class NestedExtensionArray(ExtensionArray):
             return ArrowExtensionArray(self._list_array)
         return ArrowExtensionArray(self._chunked_array)
 
-    def _replace_chunked_array(self, pa_array: pa.ChunkedArray, *, validate: bool) -> None:
+    def _replace_chunked_array(self, pa_array: pa.ChunkedArray, *, validate: bool
+        ) ->None:
+        """Replace the underlying PyArrow ChunkedArray with a new one
+    
+        Parameters
+        ----------
+        pa_array : pa.ChunkedArray
+            The new PyArrow ChunkedArray to use
+        validate : bool
+            Whether to validate the new array
+        """
         if validate:
             self._validate(pa_array)
         self._chunked_array = pa_array
