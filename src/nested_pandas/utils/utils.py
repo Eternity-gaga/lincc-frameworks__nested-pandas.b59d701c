@@ -3,7 +3,7 @@ import pandas as pd
 from nested_pandas import NestedFrame
 
 
-def count_nested(df, nested, by=None, join=True) -> NestedFrame:
+def count_nested(df, nested, by=None, join=True) ->NestedFrame:
     """Counts the number of rows of a nested dataframe.
 
     Parameters
@@ -51,19 +51,24 @@ def count_nested(df, nested, by=None, join=True) -> NestedFrame:
     3              6           4
     4              6           4
     """
-
     if by is None:
-        field_to_len = df[nested].nest.fields[0]
-        counts = df[nested].nest.to_lists().apply(lambda x: len(x[field_to_len]), axis=1)
-        counts.name = f"n_{nested}"  # update name directly (rename causes issues downstream)
+        # Simple count of rows in nested series
+        counts = df[nested].apply(len)
+        counts_df = pd.DataFrame({'n_' + nested: counts})
     else:
-        # this may be able to be sped up using tolists() as well
-        counts = df[nested].apply(lambda x: x[by].value_counts(sort=False))
-        counts = counts.rename(columns={colname: f"n_{nested}_{colname}" for colname in counts.columns})
-        counts = counts.reindex(sorted(counts.columns), axis=1)
+        # Count by unique values in the specified subcolumn
+        unique_values = set()
+        for nested_data in df[nested]:
+            unique_values.update(nested_data[by].unique())
+        
+        counts_dict = {}
+        for value in unique_values:
+            col_name = f'n_{nested}_{value}'
+            counts_dict[col_name] = df[nested].apply(lambda x: (x[by] == value).sum())
+        
+        counts_df = pd.DataFrame(counts_dict)
+    
     if join:
-        return df.join(counts)
-    # else just return the counts NestedFrame
-    if isinstance(counts, pd.Series):  # for by=None, which returns a Series
-        counts = NestedFrame(counts.to_frame())
-    return counts
+        return NestedFrame(pd.concat([df, counts_df], axis=1))
+    else:
+        return NestedFrame(counts_df)
