@@ -384,29 +384,11 @@ class NestedExtensionArray(ExtensionArray):
         return self._chunked_array.null_count > 0
 
     # We do not implement it yet, neither ArrowExtensionArray does for struct arrays
-    def interpolate(
-        self,
-        *,
-        method: InterpolateOptions,
-        axis: int,
-        index: Index,
-        limit,
-        limit_direction,
-        limit_area,
-        copy: bool,
-        **kwargs,
-    ) -> Self:  # type: ignore[name-defined] # noqa: F821
+    def interpolate(self, *, method: InterpolateOptions, axis: int, index:
+        Index, limit, limit_direction, limit_area, copy: bool, **kwargs) ->Self:
         """Interpolate missing values, not implemented yet."""
-        super().interpolate(
-            method=method,
-            axis=axis,
-            index=index,
-            limit=limit,
-            limit_direction=limit_direction,
-            limit_area=limit_area,
-            copy=copy,
-            **kwargs,
-        )
+        """TODO: Implement this function"""
+        pass
 
     def take(
         self,
