@@ -49,7 +49,7 @@ class NestedDtype(ExtensionDtype):
         return NestedExtensionArray
 
     @classmethod
-    def construct_from_string(cls, string: str) -> Self:  # type: ignore[name-defined] # noqa: F821
+    def construct_from_string(cls, string: str) ->Self:
         """Construct NestedDtype from a string representation.
 
         This works only for simple types, i.e. non-parametric pyarrow types.
@@ -74,38 +74,48 @@ class NestedDtype(ExtensionDtype):
             are parametric pyarrow types.
         """
         if not string.startswith("nested<") or not string.endswith(">"):
-            raise TypeError("Not a valid nested type string, expected 'nested<...>'")
-        fields_str = string.removeprefix("nested<").removesuffix(">")
-
-        field_strings = fields_str.split(", ")
-
+            raise TypeError(f"Invalid nested type string: {string}")
+    
+        inner = string[len("nested<"):-1].strip()
+        if not inner:
+            return cls.from_fields({})
+    
         fields = {}
-        for field_string in field_strings:
+        for field_def in inner.split(","):
+            field_def = field_def.strip()
+            if not field_def:
+                continue
+            
+            # Split field name and type
+            parts = field_def.split(":")
+            if len(parts) != 2:
+                raise TypeError(f"Invalid field definition: {field_def}")
+            
+            field_name = parts[0].strip()
+            type_str = parts[1].strip()
+        
+            # Parse type inside brackets
+            if not type_str.startswith("[") or not type_str.endswith("]"):
+                raise TypeError(f"Invalid type definition: {type_str}")
+            
+            type_str = type_str[1:-1].strip()
+        
+            # Convert type string to pyarrow type
             try:
-                field_name, field_type = field_string.split(": ", maxsplit=1)
-            except ValueError as e:
-                raise TypeError(
-                    "Not a valid nested type string, expected 'nested<x: [type], ...>', got invalid field "
-                    f"string '{field_string}'"
-                ) from e
-            if not field_type.startswith("[") or not field_type.endswith("]"):
-                raise TypeError(
-                    "Not a valid nested type string, expected 'nested<x: [type], ...>', got invalid field "
-                    f"type string '{field_type}'"
-                )
-
-            value_type = field_type.removeprefix("[").removesuffix("]")
-            # We follow ArrowDtype implementation heere and do not try to parse complex types
-            try:
-                pa_value_type = pa.type_for_alias(value_type)
-            except ValueError as e:
-                raise TypeError(
-                    f"Parsing pyarrow specific parameters in the string is not supported yet: {value_type}. "
-                    "Please use NestedDtype() or NestedDtype.from_fields() instead."
-                ) from e
-
-            fields[field_name] = pa_value_type
-
+                pa_type = getattr(pa, type_str)()
+            except AttributeError:
+                # Handle some special cases
+                if type_str == "int64":
+                    pa_type = pa.int64()
+                elif type_str == "float64":
+                    pa_type = pa.float64()
+                elif type_str == "string":
+                    pa_type = pa.string()
+                else:
+                    raise TypeError(f"Unsupported type: {type_str}")
+        
+            fields[field_name] = pa_type
+    
         return cls.from_fields(fields)
 
     # ArrowDtype would return None so we do
