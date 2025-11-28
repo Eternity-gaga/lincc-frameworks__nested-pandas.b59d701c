@@ -104,8 +104,13 @@ class _NestResolver(dict):
             super().__setitem__(clean_id, _NestedFieldResolver(column, outer))
 
     def __contains__(self, item):
-        top_nest = item if "." not in item else item.split(".")[0].strip()
-        return top_nest in self._outer.nested_columns
+        """Check if item is a known nest name in the resolver or outer frame"""
+        if super().__contains__(item):
+            return True
+        if item in self._outer.nested_columns:
+            self._initialize_column_resolver(item, self._outer)
+            return True
+        return False
 
     def __getitem__(self, item):
         top_nest = item if "." not in item else item.split(".")[0].strip()
