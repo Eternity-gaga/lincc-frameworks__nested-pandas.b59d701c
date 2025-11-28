@@ -159,7 +159,6 @@ class _NestedFieldResolver:
         if self._aliases:
             item_name = self._aliases.get(item_name, item_name)
         if item_name in self._flat_nest:
-            result = _SeriesFromNest(self._flat_nest[item_name])
             # Assigning these properties directly in order to avoid any complication
             # or interference with the inherited pd.Series constructor.
             result.nest_name = self._nest_name

@@ -90,9 +90,6 @@ def pack_flat(df: pd.DataFrame, name: str | None = None, *, on: None | str | lis
     nested_pandas.series.dtype.NestedDtype : The dtype of the output series.
     nested_pandas.series.packer.pack_lists : Pack a dataframe of nested arrays.
     """
-
-    if on is not None:
-        df = df.set_index(on)
     # pandas knows when index is pre-sorted, so it would do nothing if it is already sorted
     sorted_flat = df.sort_index(kind="stable")
     return pack_sorted_df_into_struct(sorted_flat, name=name)
@@ -291,7 +288,7 @@ def view_sorted_series_as_list_array(
     if offset is None:
         offset = calculate_sorted_index_offsets(series.index)
     if unique_index is None:
-        unique_index = series.index[offset[:-1]]
+        pass
 
     # Input series may be represented by pyarrow.ChunkedArray, in this case pa.array(series) would fail
     # with "TypeError: Cannot convert a 'ChunkedArray' to a 'ListArray'".
