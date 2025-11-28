@@ -143,13 +143,16 @@ class _DataFrameWrapperForRepresentation:
     """
 
     def __init__(self, df):
-        self.__internal_nested_df = df
+        """Initialize the wrapper with a DataFrame"""
+        self._df = df
 
     def __getattr__(self, item):
-        return getattr(self.__internal_nested_df, item)
+        """Delegate attribute access to the wrapped DataFrame"""
+        return getattr(self._df, item)
 
     def __len__(self):
-        return len(self.__internal_nested_df)
+        """Return the length of the wrapped DataFrame"""
+        return len(self._df)
 
 
 def to_pyarrow_dtype(dtype: NestedDtype | pd.ArrowDtype | pa.DataType | None) -> pa.DataType | None:
