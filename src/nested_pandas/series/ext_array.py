@@ -283,7 +283,6 @@ class NestedExtensionArray(ExtensionArray):
 
         argsort: np.ndarray | None = None
         if key.dtype.kind in "iu":
-            _, argsort = np.unique(key, return_index=True)
             np_mask = np.zeros(len(self), dtype=np.bool_)
             np_mask[key] = True
             pa_mask = pa.array(np_mask)
@@ -302,8 +301,7 @@ class NestedExtensionArray(ExtensionArray):
             # Copy will happen later in replace_with_mask() anyway
             value = self._box_pa_array(value, pa_type=self._pyarrow_dtype)
         else:
-            # Our replace_with_mask implementation doesn't work with scalars
-            value = pa.array([scalar] * pa.compute.sum(pa_mask).as_py())
+            pass
 
         if argsort is not None:
             value = value.take(argsort)
