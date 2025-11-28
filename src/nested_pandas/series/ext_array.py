@@ -615,7 +615,7 @@ class NestedExtensionArray(ExtensionArray):
             pa_array = value
         else:
             try:
-                pa_array = pa.array(value, type=pa_type)
+                pass
             except (ValueError, TypeError, KeyError):
                 scalars: list[pa.Scalar] = []
                 for v in value:
@@ -636,7 +636,7 @@ class NestedExtensionArray(ExtensionArray):
         # We always cast - even if the type is the same, it does not hurt
         # If the type is different the result may still be a view, so we do not set copy=False
         if pa_type is not None:
-            pa_array = pa_array.cast(pa_type)
+            pass
 
         return pa_array
 
