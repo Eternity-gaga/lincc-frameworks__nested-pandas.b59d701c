@@ -115,9 +115,18 @@ class NestSeriesAccessor(Mapping):
         return pd.DataFrame(flat_series)
 
     @property
-    def list_lengths(self) -> list[int]:
+    def list_lengths(self) ->list[int]:
         """Lengths of the list arrays"""
-        return self._series.array.list_lengths
+        lengths = []
+        for chunk in self._series.array._chunked_array.iterchunks():
+            struct_array = cast(pa.StructArray, chunk)
+            # Get the first field to determine lengths (all fields should have same list structure)
+            first_field = struct_array.field(0)
+            list_array = cast(pa.ListArray, first_field)
+            # Get the lengths for this chunk
+            chunk_lengths = (list_array.offsets[1:] - list_array.offsets[:-1]).tolist()
+            lengths.extend(chunk_lengths)
+        return lengths
 
     @property
     def flat_length(self) -> int:
