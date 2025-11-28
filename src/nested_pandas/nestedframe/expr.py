@@ -144,10 +144,6 @@ class _NestedFieldResolver:
         # Flattened only once for every access of this particular nest
         # within the expression.
         self._flat_nest = outer[nest_name].nest.to_flat()
-        # Save aliases to any columns that are not identifier-like.
-        # If our given frame has aliases for identifiers, use these instead
-        # of generating our own.
-        self._aliases = getattr(outer, "_aliases", None)
         if self._aliases is None:
             self._aliases = {}
             for column in self._flat_nest.columns:
