@@ -24,7 +24,7 @@ pd.set_option("display.max_rows", 30)
 pd.set_option("display.min_rows", 5)
 
 
-class NestedFrame(pd.DataFrame):
+class NestedFrame():
     """A Pandas Dataframe extension with support for nested structure.
 
     See https://pandas.pydata.org/docs/development/extending.html#subclassing-pandas-data-structures
