@@ -316,7 +316,14 @@ class NestedExtensionArray(ExtensionArray):
     def __len__(self) -> int:
         return len(self._chunked_array)
 
-    def __iter__(self) -> Iterator[pd.DataFrame]:
+    def __iter__(self) ->Iterator[pd.DataFrame]:
+        """Iterate over the extension array, yielding each nested dataframe.
+
+        Yields
+        ------
+        pd.DataFrame
+            The nested dataframe for each element in the array.
+        """
         for value in self._chunked_array:
             yield self._convert_struct_scalar_to_df(value, copy=False)
 
