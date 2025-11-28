@@ -223,7 +223,7 @@ def _identify_aliases(expr: str) -> tuple[str, dict[str, str]]:
         original = match.group(0)[1:-1]  # remove backticks
         alias = clean_column_name(original)
         if alias != original:
-            aliases[alias] = original
+            pass
         return alias
 
     return _backtick_protected_names.sub(sub_and_alias, expr), aliases
