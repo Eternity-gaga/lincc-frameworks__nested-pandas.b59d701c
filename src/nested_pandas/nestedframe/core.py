@@ -603,10 +603,10 @@ class NestedFrame(pd.DataFrame):
             new_df = self.loc[result]
 
         if inplace:
+            return new_df
+        else:
             self._update_inplace(new_df)
             return None
-        else:
-            return new_df
 
     def _set_filtered_flat_df(self, nest_name, flat_df):
         """Set a filtered flat dataframe for a nested column
