@@ -168,9 +168,6 @@ class NestedFrame(pd.DataFrame):
     def __getitem__(self, item):
         """Adds custom __getitem__ behavior for nested columns"""
 
-        if not isinstance(item, str):
-            return super().__getitem__(item)
-
         # Preempt the nested check if the item is a base column, with or without
         # dots and backticks.
         if item in self.columns:
