@@ -316,10 +316,6 @@ class NestedExtensionArray(ExtensionArray):
     def __len__(self) -> int:
         return len(self._chunked_array)
 
-    def __iter__(self) -> Iterator[pd.DataFrame]:
-        for value in self._chunked_array:
-            yield self._convert_struct_scalar_to_df(value, copy=False)
-
     # We do not implement it yet, because pa.compute.equal does not work for struct arrays
     # ArrowExtensionArray does not implement it for struct arrays neither
     def __eq__(self, other):
@@ -479,14 +475,6 @@ class NestedExtensionArray(ExtensionArray):
             indices_array[indices_array < 0] += len(self._chunked_array)
         return type(self)(self._chunked_array.take(indices_array))
 
-    def copy(self) -> Self:  # type: ignore[name-defined] # noqa: F821
-        """Return a copy of the extension array.
-
-        This implementation returns a shallow copy of the extension array,
-        because the underlying PyArrow array is immutable.
-        """
-        return type(self)(self._chunked_array, validate=False)
-
     def _formatter(self, boxed: bool = False) -> Callable[[Any], str | None]:
         if boxed:
 
@@ -579,12 +567,6 @@ class NestedExtensionArray(ExtensionArray):
                     array[i] = _DataFrameWrapperForRepresentation(df)
 
         return array
-
-    # Adopted from ArrowExtensionArray
-    def __getstate__(self):
-        state = self.__dict__.copy()
-        state["_chunked_array"] = self._chunked_array.combine_chunks()
-        return state
 
     # Adopted from ArrowExtensionArray
     def __setstate__(self, state):
@@ -720,28 +702,6 @@ class NestedExtensionArray(ExtensionArray):
         """Chunked list-struct view over the extension array"""
         return self._list_array
 
-    @staticmethod
-    def _validate(array: pa.ChunkedArray) -> None:
-        """Raises ValueError if the input array is not a struct array with all fields being
-        list arrays of the same lengths.
-
-        Parameters
-        ----------
-        array : pa.ChunkedArray
-            The array to validate.
-
-        Raises
-        ------
-        ValueError
-        """
-        for chunk in array.iterchunks():
-            validate_struct_list_array_for_equal_lengths(chunk)
-
-    @classmethod
-    def from_arrow_ext_array(cls, array: ArrowExtensionArray) -> Self:  # type: ignore[name-defined] # noqa: F821
-        """Create a NestedExtensionArray from pandas' ArrowExtensionArray"""
-        return cls(array._pa_array)
-
     def to_arrow_ext_array(self, list_struct: bool = False) -> ArrowExtensionArray:
         """Convert the extension array to pandas' ArrowExtensionArray
 
@@ -812,25 +772,6 @@ class NestedExtensionArray(ExtensionArray):
             return np.array([], dtype=int)
         list_index = np.arange(len(self), dtype=int)
         return np.repeat(list_index, self.list_lengths)
-
-    def iter_field_lists(self, field: str) -> Generator[np.ndarray, None, None]:
-        """Iterate over single field nested lists, as numpy arrays
-
-        Parameters
-        ----------
-        field : str
-            The name of the field to iterate over.
-
-        Yields
-        ------
-        np.ndarray
-            The numpy array view over a list scalar.
-        """
-        for chunk in self._chunked_array.iterchunks():
-            struct_array: pa.StructArray = cast(pa.StructArray, chunk)
-            list_array: pa.ListArray = cast(pa.ListArray, struct_array.field(field))
-            for list_scalar in list_array:
-                yield np.asarray(list_scalar.values)
 
     def view_fields(self, fields: str | list[str]) -> Self:  # type: ignore[name-defined] # noqa: F821
         """Get a view of the extension array with the specified fields only
@@ -915,67 +856,6 @@ class NestedExtensionArray(ExtensionArray):
         list_array = pa.ListArray.from_arrays(values=pa_array, offsets=self.list_offsets)
 
         return self.set_list_field(field, list_array, keep_dtype=keep_dtype)
-
-    def set_list_field(self, field: str, value: ArrayLike, *, keep_dtype: bool = False) -> None:
-        """Set the field from list-array
-
-        Note that if this updates the dtype, it would not affect the dtype of
-        the pd.Series back-ended by this extension array.
-
-        Parameters
-        ----------
-        field : str
-            The name of the field.
-        value : ArrayLike
-            The list-array of values to be set.
-        keep_dtype : bool, default False
-            Whether to keep the original dtype of the field. If True,
-            now new field will be created, and the dtype of the existing
-            field will be kept. If False, the dtype of the field will be
-            inferred from the input value.
-        """
-        # TODO: optimize for the case when the input is a pa.ChunkedArray
-
-        if keep_dtype:
-            if field not in self.field_names:
-                raise ValueError(
-                    "If keep_dtype is True, the field must exist in the series. "
-                    f"Got: {field}, available: {self.field_names}"
-                )
-            pa_type = self._chunked_array.chunk(0).field(field).type
-        else:
-            pa_type = None
-
-        try:
-            pa_array = pa.array(value, from_pandas=True, type=pa_type)
-        except (ValueError, TypeError) as e:
-            raise TypeError(
-                f"New values must be convertible to the existing list pyarrow type, {pa_type}. "
-                "If you want to replace field with values of a new type, use series.nest.with_list_field() "
-                "or NestedExtensionArray.set_list_field(..., keep_dtype=False) instead."
-            ) from e
-
-        if not is_pa_type_a_list(pa_array.type):
-            raise ValueError(f"Expected a list array, got {pa_array.type}")
-
-        if len(pa_array) != len(self):
-            raise ValueError("The length of the list-array must be equal to the length of the series")
-
-        chunks = []
-        for sl, chunk in enumerate_chunks(self._chunked_array):
-            chunk = cast(pa.StructArray, chunk)
-
-            # Build a new struct array. We collect all existing fields and add/replace the new one.
-            struct_dict = {}
-            for pa_field in chunk.type:
-                struct_dict[pa_field.name] = chunk.field(pa_field.name)
-            struct_dict[field] = pa_array[sl]
-
-            struct_array = pa.StructArray.from_arrays(struct_dict.values(), struct_dict.keys())
-            chunks.append(struct_array)
-        chunked_array = pa.chunked_array(chunks)
-
-        self._replace_chunked_array(chunked_array, validate=True)
 
     def fill_field_lists(self, field: str, value: ArrayLike, *, keep_dtype: bool = False) -> None:
         """Fill list-arrays with values from the input array
