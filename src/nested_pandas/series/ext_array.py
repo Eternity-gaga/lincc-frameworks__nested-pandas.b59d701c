@@ -1013,6 +1013,7 @@ class NestedExtensionArray(ExtensionArray):
         return self.set_flat_field(field, value, keep_dtype=keep_dtype)
 
     def pop_fields(self, fields: Iterable[str]):
+        pa_array = pa.chunked_array(chunks)
         """Delete fields from the struct array
 
         Note that at least one field must be left in the struct array.
@@ -1022,15 +1023,6 @@ class NestedExtensionArray(ExtensionArray):
         fields : iterable of str
             The names of the fields to delete.
         """
-        fields = frozenset(fields)
-
-        if not fields.issubset(self.field_names):
-            raise ValueError(f"Some fields are not found, given: {fields}, available: {self.field_names}")
-
-        if len(self.field_names) - len(fields) == 0:
-            raise ValueError("Cannot delete all fields")
-
-        chunks = []
         for chunk in self._chunked_array.iterchunks():
             chunk = cast(pa.StructArray, chunk)
             struct_dict = {}
@@ -1039,6 +1031,14 @@ class NestedExtensionArray(ExtensionArray):
                     struct_dict[pa_field.name] = chunk.field(pa_field.name)
             struct_array = pa.StructArray.from_arrays(struct_dict.values(), struct_dict.keys())
             chunks.append(struct_array)
-        pa_array = pa.chunked_array(chunks)
+        fields = frozenset(fields)
 
         self._replace_chunked_array(pa_array, validate=False)
+
+        chunks = []
+
+        if len(self.field_names) - len(fields) == 0:
+            raise ValueError("Cannot delete all fields")
+
+        if not fields.issubset(self.field_names):
+            raise ValueError(f"Some fields are not found, given: {fields}, available: {self.field_names}")
