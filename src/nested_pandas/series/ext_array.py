@@ -773,16 +773,19 @@ class NestedExtensionArray(ExtensionArray):
         pa.ChunkedArray
             The list offsets of the field arrays.
         """
-        # Cheap path for a single chunk
-        if self._chunked_array.num_chunks == 1:
-            struct_array = cast(pa.StructArray, self._chunked_array.chunk(0))
-            return cast(pa.ListArray, struct_array.field(0)).offsets
-
-        zero_and_lengths = pa.chunked_array(
-            [pa.array([0], type=pa.int32()), pa.array(self.list_lengths, type=pa.int32())]
-        )
-        offsets = pa.compute.cumulative_sum(zero_and_lengths)
-        return offsets.chunk(0) if offsets.num_chunks == 1 else offsets.combine_chunks()
+        # Get the first field name
+        first_field = self.field_names[0]
+    
+        # Collect offsets from all chunks
+        offset_chunks = []
+        for chunk in self._chunked_array.iterchunks():
+            # Get the first field's list array
+            list_array = chunk.field(first_field)
+            # Get the offsets
+            offset_chunks.append(list_array.offsets)
+    
+        # Combine all offset chunks into a single array
+        return pa.chunked_array(offset_chunks)
 
     @property
     def field_names(self) -> list[str]:
