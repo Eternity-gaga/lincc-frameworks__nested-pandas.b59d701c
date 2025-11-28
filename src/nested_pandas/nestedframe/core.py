@@ -676,7 +676,7 @@ class NestedFrame(pd.DataFrame):
         how: AnyAll | lib.NoDefault = no_default,
         thresh: int | lib.NoDefault = no_default,
         on_nested: bool = False,
-        subset: IndexLabel | None = None,
+        subset: None | IndexLabel = None,
         inplace: bool = False,
         ignore_index: bool = False,
     ) -> NestedFrame | None:
