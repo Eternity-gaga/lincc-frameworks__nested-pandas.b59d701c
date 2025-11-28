@@ -265,53 +265,79 @@ class NestedExtensionArray(ExtensionArray):
         return type(self)(pa_array, validate=False)
 
     def __setitem__(self, key, value) -> None:
-        # TODO: optimize for many chunks
-        # https://github.com/lincc-frameworks/nested-pandas/issues/53
+        """Set values at specified positions in the array.
 
+        Parameters
+        ----------
+        key : int, slice, or array-like
+            The positions to set values at.
+        value : Any
+            The value(s) to set. Can be a DataFrame, dictionary, None, pd.NA,
+            or anything convertible to a PyArrow scalar/array.
+        """
         key = check_array_indexer(self, key)
-
-        if isinstance(key, tuple):
-            key = unpack_tuple_and_ellipses(key)
-
-        if not isinstance(key, np.ndarray):
-            np_mask = np.zeros(len(self), dtype=np.bool_)
-            np_mask[key] = True
-            key = np_mask
-
-        if len(key) == 0:
-            return
-
-        argsort: np.ndarray | None = None
-        if key.dtype.kind in "iu":
-            _, argsort = np.unique(key, return_index=True)
-            np_mask = np.zeros(len(self), dtype=np.bool_)
-            np_mask[key] = True
-            pa_mask = pa.array(np_mask)
-        elif key.dtype.kind == "b":
-            pa_mask = pa.array(key)
-        # Should be covered by check_array_indexer
-        else:  # pragma: no cover
-            raise IndexError(
-                "Only integers, slices and integer or boolean arrays are valid indices."
-            )  # pragma: no cover
-
-        # Try to convert to struct_scalar first, if it fails, convert to array
-        try:
-            scalar = self._box_pa_scalar(value, pa_type=self._pyarrow_dtype)
-        except (ValueError, TypeError):
-            # Copy will happen later in replace_with_mask() anyway
-            value = self._box_pa_array(value, pa_type=self._pyarrow_dtype)
+    
+        # Convert the value to a PyArrow array
+        if isinstance(key, (int, np.integer)):
+            # Single index case - convert value to scalar
+            pa_value = self._box_pa_scalar(value, pa_type=self._pyarrow_dtype)
         else:
-            # Our replace_with_mask implementation doesn't work with scalars
-            value = pa.array([scalar] * pa.compute.sum(pa_mask).as_py())
-
-        if argsort is not None:
-            value = value.take(argsort)
-
-        # We cannot use pa.compute.replace_with_mask(), it is not implemented for struct arrays:
-        # https://github.com/apache/arrow/issues/29558
-        # self._chunked_array = pa.compute.replace_with_mask(self._chunked_array, pa_mask, value)
-        self._chunked_array = replace_with_mask(self._chunked_array, pa_mask, value)
+            # Multiple indices case - convert value to array
+            if isinstance(key, (slice, np.ndarray)):
+                # For slice/array keys, we need to handle the case where value is scalar
+                if np.ndim(value) == 0:
+                    # Broadcast scalar value to match key length
+                    if isinstance(key, slice):
+                        key_len = len(range(*key.indices(len(self))))
+                    else:
+                        key_len = len(key)
+                    value = [value] * key_len
+            pa_value = self._box_pa_array(value, pa_type=self._pyarrow_dtype)
+    
+        # Handle different key types
+        if isinstance(key, (int, np.integer)):
+            # Single index case
+            if pa.compute.is_null(pa_value).as_py():
+                # Handle null/NA case
+                mask = np.zeros(len(self), dtype=bool)
+                mask[key] = True
+                new_array = pa.compute.if_else(mask, pa_value, self._chunked_array)
+            else:
+                # Non-null case - need to build new array with updated value
+                chunks = []
+                for i, chunk in enumerate(self._chunked_array.iterchunks()):
+                    if i * chunk.length <= key < (i + 1) * chunk.length:
+                        # This chunk contains the index we want to update
+                        chunk = chunk.tolist()
+                        chunk[key - i * chunk.length] = pa_value.as_py()
+                        new_chunk = pa.array(chunk, type=self._pyarrow_dtype)
+                        chunks.append(new_chunk)
+                    else:
+                        chunks.append(chunk)
+                new_array = pa.chunked_array(chunks)
+        elif isinstance(key, slice):
+            # Slice case
+            indices = np.arange(len(self))[key]
+            new_array = self._chunked_array.take(indices)
+            new_array = replace_with_mask(new_array, ~pa.compute.is_null(pa_value), pa_value)
+            # Combine with original array outside the slice
+            mask = np.zeros(len(self), dtype=bool)
+            mask[key] = True
+            new_array = pa.compute.if_else(mask, new_array, self._chunked_array)
+        elif isinstance(key, np.ndarray) and key.dtype.kind == 'b':
+            # Boolean mask case
+            new_array = replace_with_mask(self._chunked_array, pa.array(key), pa_value)
+        else:
+            # Integer array case
+            new_array = self._chunked_array.take(pa.array(key))
+            new_array = replace_with_mask(new_array, ~pa.compute.is_null(pa_value), pa_value)
+            # Combine with original array
+            mask = np.zeros(len(self), dtype=bool)
+            mask[key] = True
+            new_array = pa.compute.if_else(mask, new_array, self._chunked_array)
+    
+        # Update the underlying array
+        self._replace_chunked_array(new_array, validate=True)
 
     def __len__(self) -> int:
         return len(self._chunked_array)
