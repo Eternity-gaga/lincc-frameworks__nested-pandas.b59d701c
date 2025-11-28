@@ -641,16 +641,27 @@ class NestedExtensionArray(ExtensionArray):
         return pa_array
 
     @classmethod
-    def _convert_struct_scalar_to_df(cls, value: pa.StructScalar, *, copy: bool, na_value: Any = None) -> Any:
+    def _convert_struct_scalar_to_df(cls, value: pa.StructScalar, *, copy: bool,
+        na_value: Any=None) ->Any:
         """Converts a struct scalar of equal-length list scalars to a pd.DataFrame
 
         No validation is done, so the input must be a struct scalar with all fields being list scalars
         of the same lengths.
         """
-        if pa.compute.is_null(value).as_py():
-            return na_value
-        d = {name: pd.Series(list_scalar.values, copy=copy) for name, list_scalar in value.items()}
-        return pd.DataFrame(d, copy=False)
+        if value is None or pa.types.is_null(value.type):
+            return na_value if na_value is not None else pd.NA
+    
+        data = {}
+        for field in value.type:
+            field_value = value[field.name]
+            if field_value is None or pa.types.is_null(field_value.type):
+                data[field.name] = pd.Series([na_value if na_value is not None else pd.NA])
+            else:
+                # Convert list scalar to numpy array and then to pandas Series
+                arr = field_value.values.to_numpy(zero_copy_only=not copy)
+                data[field.name] = pd.Series(arr)
+    
+        return pd.DataFrame(data)
 
     _chunked_array: pa.ChunkedArray
     _dtype: NestedDtype
