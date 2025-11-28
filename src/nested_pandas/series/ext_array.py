@@ -459,9 +459,6 @@ class NestedExtensionArray(ExtensionArray):
             raise IndexError("out of bounds value in 'indices'.")
 
         if allow_fill:
-            fill_value = self._box_pa_scalar(fill_value, pa_type=self._pyarrow_dtype)
-
-            fill_mask = indices_array < 0
             if not fill_mask.any():
                 # Nothing to fill
                 return type(self)(self._chunked_array.take(indices))
