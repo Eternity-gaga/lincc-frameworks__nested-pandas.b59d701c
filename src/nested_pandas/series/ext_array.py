@@ -701,9 +701,10 @@ class NestedExtensionArray(ExtensionArray):
         return cls._from_sequence(scalars, dtype=dtype)
 
     @property
-    def _pyarrow_dtype(self) -> pa.StructType:
+    @property
+    def _pyarrow_dtype(self) ->pa.StructType:
         """PyArrow data type of the extension array"""
-        return self._dtype.pyarrow_dtype
+        return self._chunked_array.type
 
     @property
     def _pyarrow_list_struct_dtype(self) -> pa.ListType:
