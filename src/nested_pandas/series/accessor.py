@@ -189,31 +189,6 @@ class NestSeriesAccessor(Mapping):
         new_array.set_list_field(field, value)
         return pd.Series(new_array, copy=False, index=self._series.index, name=self._series.name)
 
-    def with_filled_field(self, field: str, value: ArrayLike) -> pd.Series:
-        """Set the field by repeating values and return a new series
-
-        The input value array must have as many elements as the Series,
-        each of them will be repeated in the corresponding list.
-
-        .nest.with_repeated_field("a", [1, 2, 3]) will create a nested field
-        "a" with values [[1, 1, ...], [2, 2, ...], [3, 3, ...]].
-
-        Parameters
-        ----------
-        field : str
-            Name of the field to set. If not present, it will be added.
-        value : ArrayLike
-            Array of values to set. It must have the same length as the series.
-
-        Returns
-        -------
-        pd.Series
-            The new series with the field set.
-        """
-        new_array = self._series.array.copy()
-        new_array.fill_field_lists(field, value)
-        return pd.Series(new_array, copy=False, index=self._series.index, name=self._series.name)
-
     def without_field(self, field: str | list[str]) -> pd.Series:
         """Remove the field(s) from the series and return a new series
 
@@ -294,34 +269,6 @@ class NestSeriesAccessor(Mapping):
             flat_chunked_array,
             dtype=pd.ArrowDtype(flat_chunked_array.type),
             index=self.get_flat_index(),
-            name=field,
-            copy=False,
-        )
-
-    def get_list_series(self, field: str) -> pd.Series:
-        """Get the list-array field as a Series
-
-        Parameters
-        ----------
-        field : str
-            Name of the field to get.
-
-        Returns
-        -------
-        pd.Series
-            The list-array field.
-        """
-
-        list_chunks = []
-        for nested_chunk in self._series.array._chunked_array.iterchunks():
-            struct_array = cast(pa.StructArray, nested_chunk)
-            list_array = struct_array.field(field)
-            list_chunks.append(list_array)
-        list_chunked_array = pa.chunked_array(list_chunks)
-        return pd.Series(
-            list_chunked_array,
-            dtype=pd.ArrowDtype(list_chunked_array.type),
-            index=self._series.index,
             name=field,
             copy=False,
         )
