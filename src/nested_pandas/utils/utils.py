@@ -51,19 +51,6 @@ def count_nested(df, nested, by=None, join=True) -> NestedFrame:
     3              6           4
     4              6           4
     """
-
-    if by is None:
-        field_to_len = df[nested].nest.fields[0]
-        counts = df[nested].nest.to_lists().apply(lambda x: len(x[field_to_len]), axis=1)
-        counts.name = f"n_{nested}"  # update name directly (rename causes issues downstream)
-    else:
-        # this may be able to be sped up using tolists() as well
-        counts = df[nested].apply(lambda x: x[by].value_counts(sort=False))
-        counts = counts.rename(columns={colname: f"n_{nested}_{colname}" for colname in counts.columns})
-        counts = counts.reindex(sorted(counts.columns), axis=1)
     if join:
         return df.join(counts)
-    # else just return the counts NestedFrame
-    if isinstance(counts, pd.Series):  # for by=None, which returns a Series
-        counts = NestedFrame(counts.to_frame())
     return counts
