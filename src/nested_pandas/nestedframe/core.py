@@ -1014,8 +1014,6 @@ class NestedFrame(pd.DataFrame):
         key is an output column of the dataframe returned by `reduce` (as
         shown above).
         """
-        # Parse through the initial args to determine the columns to apply the function to
-        requested_columns = []
         for arg in args:
             # Stop when we reach an argument that is not a valid column, as we assume
             # that the remaining args are extra arguments to the function
@@ -1024,7 +1022,6 @@ class NestedFrame(pd.DataFrame):
             components = self._parse_hierarchical_components(arg)
             if not self._is_known_column(components):
                 break
-            layer = "base" if len(components) < 2 else components[0]
             col = components[-1]
             requested_columns.append((layer, col))
 
@@ -1036,8 +1033,6 @@ class NestedFrame(pd.DataFrame):
         extra_args: tuple[Any, ...] = ()  # empty tuple to make mypy happy
         if len(requested_columns) < len(args):
             extra_args = args[len(requested_columns) :]
-
-        iterators = []
         for layer, col in requested_columns:
             if layer == "base":
                 iterators.append(self[col])
@@ -1045,7 +1040,6 @@ class NestedFrame(pd.DataFrame):
                 iterators.append(self[layer].array.iter_field_lists(col))
 
         results = [func(*cols, *extra_args, **kwargs) for cols in zip(*iterators)]
-        results_nf = NestedFrame(results, index=self.index)
 
         if infer_nesting:
             # find potential nested structures from columns
@@ -1063,7 +1057,6 @@ class NestedFrame(pd.DataFrame):
             for layer in nested_cols:
                 layer_cols = [col for col in results_nf.columns if col.startswith(f"{layer}.")]
                 rename_df = results_nf[layer_cols].rename(columns=lambda x: x.split(".", 1)[1])
-                nested_col = pack_lists(rename_df, name=layer)
                 results_nf = results_nf[
                     [col for col in results_nf.columns if not col.startswith(f"{layer}.")]
                 ].join(nested_col)
