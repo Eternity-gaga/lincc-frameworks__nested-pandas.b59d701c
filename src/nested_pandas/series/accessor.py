@@ -326,12 +326,37 @@ class NestSeriesAccessor(Mapping):
             copy=False,
         )
 
-    def __getitem__(self, key: str | list[str]) -> pd.Series:
-        if isinstance(key, list):
-            new_array = self._series.array.view_fields(key)
-            return pd.Series(new_array, index=self._series.index, name=self._series.name)
+    def __getitem__(self, key: (str | list[str])) ->pd.Series:
+        """Get field(s) from the nested series.
 
-        return self.get_flat_series(key)
+        Parameters
+        ----------
+        key : str or list[str]
+            Name of the field(s) to get.
+
+        Returns
+        -------
+        pd.Series
+            If key is a string, returns the field as a Series.
+            If key is a list, returns a new nested Series with only those fields.
+
+        Raises
+        ------
+        KeyError
+            If any requested field doesn't exist.
+        """
+        if isinstance(key, str):
+            if key not in self._series.array.field_names:
+                raise KeyError(f"Field '{key}' not found in nested series")
+            return self.get_list_series(key)
+        else:
+            # For list of fields, verify all exist first
+            missing = [k for k in key if k not in self._series.array.field_names]
+            if missing:
+                raise KeyError(f"Fields {missing} not found in nested series")
+            # Return new series with only the requested fields
+            fields_to_remove = [f for f in self._series.array.field_names if f not in key]
+            return self.without_field(fields_to_remove)
 
     def __setitem__(self, key: str, value: ArrayLike) -> None:
         """Replace the field values from flat-array of values
