@@ -805,18 +805,8 @@ class NestedFrame(pd.DataFrame):
             return None
         return new_df
 
-    def sort_values(
-        self,
-        by,
-        *,
-        axis=0,
-        ascending=True,
-        inplace=False,
-        kind="quicksort",
-        na_position="last",
-        ignore_index=False,
-        key=None,
-    ):
+    def sort_values(self, by, *, axis=0, ascending=True, inplace=False, kind=
+        'quicksort', na_position='last', ignore_index=False, key=None):
         """
         Sort by the values along either axis.
 
@@ -867,26 +857,17 @@ class NestedFrame(pd.DataFrame):
         3  0.302333  0.793535  [{t: 17.562349, flux: 1.828828, band: 'g'}; …]...
         4  0.146756  1.077633  [{t: 0.547752, flux: 75.014431, band: 'g'}; …]...
         """
-
-        # Resolve target layer
-        target = []
+        if axis != 0:
+            raise ValueError("Only axis=0 is supported for NestedFrame sorting")
+    
         if isinstance(by, str):
             by = [by]
-        # Check "by" columns for hierarchical references
-        for col in by:
-            if self._is_known_hierarchical_column(col):
-                target.append(col.split(".")[0])
-            else:
-                target.append("base")
-
-        # Ensure one target layer, preventing multi-layer operations
-        target = np.unique(target)
-        if len(target) > 1:
-            raise ValueError("Queries cannot target multiple structs/layers, write a separate query for each")
-        target = str(target[0])
-
-        # Apply pandas sort_values
-        if target == "base":
+    
+        # Check if we're sorting by any nested columns
+        has_nested = any(self._is_known_hierarchical_column(col) for col in by)
+    
+        if not has_nested:
+            # If no nested columns, use pandas' sort_values
             return super().sort_values(
                 by=by,
                 axis=axis,
@@ -895,41 +876,45 @@ class NestedFrame(pd.DataFrame):
                 kind=kind,
                 na_position=na_position,
                 ignore_index=ignore_index,
-                key=key,
+                key=key
             )
-        else:  # target is a nested column
-            target_flat = self[target].nest.to_flat()
-            target_flat = target_flat.set_index(self[target].array.get_list_index())
-
-            if target_flat.index.name is None:  # set name if not present
-                target_flat.index.name = "index"
-            # Index must always be the first sort key for nested columns
-            nested_by = [target_flat.index.name] + [col.split(".")[-1] for col in by]
-
-            # Augment the ascending kwarg to include the index
-            if isinstance(ascending, bool):
-                ascending = [True] + [ascending] * len(by)
-            elif isinstance(ascending, list):
-                ascending = [True] + ascending
-
-            target_flat = target_flat.sort_values(
-                by=nested_by,
-                axis=axis,
-                ascending=ascending,
-                kind=kind,
-                na_position=na_position,
-                ignore_index=False,
-                key=key,
-                inplace=False,
-            )
-
-            #  Could be optimized, as number of rows doesn't change
-            new_df = self._set_filtered_flat_df(nest_name=target, flat_df=target_flat)
-
-            if inplace:
-                self._update_inplace(new_df)
-                return None
-            return new_df
+    
+        # For nested sorting, we need to:
+        # 1. Get the flat versions of the nested columns we're sorting by
+        # 2. Sort the flat dataframe
+        # 3. Apply the same sorting to the original NestedFrame
+    
+        # Get the flat versions of the columns we're sorting by
+        sort_columns = []
+        for col in by:
+            if self._is_known_hierarchical_column(col):
+                sort_columns.append(self[col])
+            else:
+                sort_columns.append(self[col])
+    
+        # Create a temporary dataframe with the sort columns
+        temp_df = pd.concat(sort_columns, axis=1)
+        temp_df.columns = by
+    
+        # Get the sorted indices
+        sorted_indices = temp_df.sort_values(
+            by=by,
+            ascending=ascending,
+            kind=kind,
+            na_position=na_position
+        ).index
+    
+        # Apply the sorting to the original dataframe
+        result = self.iloc[sorted_indices]
+    
+        if ignore_index:
+            result.reset_index(drop=True, inplace=True)
+    
+        if inplace:
+            self._update_inplace(result)
+            return None
+        else:
+            return result
 
     def reduce(self, func, *args, infer_nesting=True, **kwargs) -> NestedFrame:  # type: ignore[override]
         """
