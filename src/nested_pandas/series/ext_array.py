@@ -541,12 +541,14 @@ class NestedExtensionArray(ExtensionArray):
             return False
         return self._chunked_array == other._chunked_array
 
-    def dropna(self) -> Self:
+    def dropna(self) ->Self:
         """Return a new ExtensionArray with missing values removed.
 
         Note that this applies to the top-level struct array, not to the list arrays.
         """
-        return type(self)(pa.compute.drop_null(self._chunked_array))
+        mask = ~self._chunked_array.is_null()
+        filtered_array = self._chunked_array.filter(mask)
+        return type(self)(filtered_array, validate=False)
 
     # End of ExtensionArray overrides #
 
