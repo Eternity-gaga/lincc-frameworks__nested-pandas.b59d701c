@@ -999,13 +999,6 @@ class NestedExtensionArray(ExtensionArray):
             field will be kept. If False, the dtype of the field will be
             inferred from the input value.
         """
-        if np.ndim(value) == 0:
-            raise ValueError(
-                "The input array must be 1-dimensional, please use NestedExtenstionArray.set_flat_field() or"
-                " .nest.with_flat_field() for scalars"
-            )
-        if np.size(value) != len(self):
-            raise ValueError("The length of the input array must be equal to the length of the series")
         if isinstance(value, (pa.ChunkedArray, pa.Array)):
             value = pa.compute.take(value, self.get_list_index())
         else:
