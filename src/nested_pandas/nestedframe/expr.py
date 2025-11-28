@@ -61,11 +61,13 @@ class _SeriesFromNest(pd.Series):
         return _SeriesFromNest
 
     @property
-    def _constructor_expanddim(self) -> Self:  # type: ignore[name-defined] # noqa: F821
-        # Avoid cyclic import
-        from nested_pandas import NestedFrame
-
-        return NestedFrame
+    def _constructor_expanddim(self) ->Self:
+        """Return a DataFrame when dimensionality needs to be expanded, preserving nest information"""
+        df = pd.DataFrame(self)
+        # Preserve the nest metadata in the DataFrame
+        df.nest_name = self.nest_name
+        df.flat_nest = self.flat_nest
+        return df
 
     # https://pandas.pydata.org/docs/development/extending.html#arithmetic-with-3rd-party-types
     # The __pandas_priority__ of Series is 3000, so give _SeriesFromNest a
