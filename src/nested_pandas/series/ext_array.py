@@ -777,10 +777,6 @@ class NestedExtensionArray(ExtensionArray):
         if self._chunked_array.num_chunks == 1:
             struct_array = cast(pa.StructArray, self._chunked_array.chunk(0))
             return cast(pa.ListArray, struct_array.field(0)).offsets
-
-        zero_and_lengths = pa.chunked_array(
-            [pa.array([0], type=pa.int32()), pa.array(self.list_lengths, type=pa.int32())]
-        )
         offsets = pa.compute.cumulative_sum(zero_and_lengths)
         return offsets.chunk(0) if offsets.num_chunks == 1 else offsets.combine_chunks()
 
