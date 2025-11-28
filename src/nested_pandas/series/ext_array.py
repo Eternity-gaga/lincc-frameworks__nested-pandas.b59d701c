@@ -487,35 +487,46 @@ class NestedExtensionArray(ExtensionArray):
         """
         return type(self)(self._chunked_array, validate=False)
 
-    def _formatter(self, boxed: bool = False) -> Callable[[Any], str | None]:
-        if boxed:
-
-            def box_formatter(value):
-                if value is pd.NA:
-                    return str(pd.NA)
-                # Select first few rows
-                df = value.iloc[:NESTED_EXTENSION_ARRAY_FORMATTING_MAX_ITEMS_TO_SHOW]
-                # Format to strings using Pandas default formatters
-
-                def format_series(series):
-                    if is_float_dtype(series.dtype):
-                        # Format with the default Pandas formatter and strip white-spaces it adds
-                        return pd.Series(format_array(series.to_numpy(), None)).str.strip()
-                    # Convert to string, add extra quotes for strings
-                    return series.apply(repr)
-
-                def format_row(row):
-                    return ", ".join(f"{name}: {value}" for name, value in zip(row.index, row))
-
-                # Format series to strings
-                df = df.apply(format_series, axis=0)
-                str_rows = "; ".join(f"{{{format_row(row)}}}" for _index, row in df.iterrows())
-                if len(value) <= NESTED_EXTENSION_ARRAY_FORMATTING_MAX_ITEMS_TO_SHOW:
-                    return f"[{str_rows}]"
-                return f"[{str_rows}; …] ({len(value)} rows)"
-
-            return box_formatter
-        return repr
+    def _formatter(self, boxed: bool=False) ->Callable[[Any], str | None]:
+        """Return a formatter function for the array values.
+    
+        Parameters
+        ----------
+        boxed : bool, default False
+            Whether the formatter is for boxed display (in DataFrame/Series)
+            or unboxed display.
+        
+        Returns
+        -------
+        callable
+            A function that takes a value and returns its string representation
+            or None for NA values.
+        """
+        def format_value(value: Any) -> str | None:
+            if value is None or value is pd.NA:
+                return None
+            
+            if isinstance(value, _DataFrameWrapperForRepresentation):
+                # This is a nested DataFrame for display purposes
+                df = value.__internal_nested_df
+                if boxed:
+                    # For boxed display, show a summary
+                    if len(df) > NESTED_EXTENSION_ARRAY_FORMATTING_MAX_ITEMS_TO_SHOW:
+                        return f"[{len(df)} rows x {len(df.columns)} columns]"
+                    return str(df.iloc[:NESTED_EXTENSION_ARRAY_FORMATTING_MAX_ITEMS_TO_SHOW])
+                else:
+                    # For unboxed display, show more details
+                    return str(df)
+                
+            if isinstance(value, pd.DataFrame):
+                # Handle direct DataFrame values (shouldn't normally happen)
+                if boxed:
+                    return f"[{len(value)} rows x {len(value.columns)} columns]"
+                return str(value)
+            
+            return str(value)
+        
+        return format_value
 
     @classmethod
     def _concat_same_type(cls, to_concat: Sequence[Self]) -> Self:  # type: ignore[name-defined] # noqa: F821

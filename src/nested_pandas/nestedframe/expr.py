@@ -34,7 +34,6 @@ class NestedPandasExprVisitor(PandasExprVisitor):
         if not isinstance(node.targets[0], ast.Attribute):
             # If the target is not an attribute, then it's a simple assignment as usual
             return super().visit_Assign(node)
-        target = node.targets[0]
         if not isinstance(target.value, ast.Name):
             raise ValueError("Assignments to nested columns must be of the form `nested.col = ...`")
         # target.value.id will be the name of the nest, target.attr is the column name.
