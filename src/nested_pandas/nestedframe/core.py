@@ -91,8 +91,6 @@ class NestedFrame(pd.DataFrame):
             output = chunk.head(0).to_html(
                 max_rows=0, max_cols=5, show_dimensions=False, index=False, header=True
             )
-            # Then add a preview row
-            output += repack_row(chunk)
             return output
 
         # remaining cells show only a preview row
