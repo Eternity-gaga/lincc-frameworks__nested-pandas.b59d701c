@@ -673,11 +673,11 @@ class NestedExtensionArray(ExtensionArray):
         self._dtype = NestedDtype(values.type)
 
     @property
-    def _list_array(self) -> pa.ChunkedArray:
+    def _list_array(self) ->pa.ChunkedArray:
         """Pyarrow chunked list-struct array representation"""
         list_chunks = []
         for struct_chunk in self._chunked_array.iterchunks():
-            list_chunks.append(transpose_struct_list_array(struct_chunk, validate=False))
+            list_chunks.append(transpose_struct_list_array(struct_chunk))
         return pa.chunked_array(list_chunks)
 
     @classmethod
