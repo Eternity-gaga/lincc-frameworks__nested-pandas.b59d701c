@@ -35,12 +35,6 @@ class NestedDtype(ExtensionDtype):
     type = pd.DataFrame
     """The type of the array's elements, always pd.DataFrame"""
 
-    @property
-    def name(self) -> str:
-        """The string representation of the nested type"""
-        fields = ", ".join([f"{field.name}: [{field.type.value_type!s}]" for field in self.pyarrow_dtype])
-        return f"nested<{fields}>"
-
     @classmethod
     def construct_array_type(cls) -> Type[ExtensionArray]:
         """Corresponded array type, always NestedExtensionArray"""
