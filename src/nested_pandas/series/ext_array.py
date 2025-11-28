@@ -563,8 +563,6 @@ class NestedExtensionArray(ExtensionArray):
     def __array__(self, dtype=None):
         """Convert the extension array to a numpy array."""
 
-        array = self.to_numpy(dtype=dtype, copy=False)
-
         # Check if called inside _ExtensionArrayFormatter._format_strings
         # If yes, repack nested data-frames into a wrapper object, so
         # Pandas would call our _formatter method on them.
