@@ -962,17 +962,6 @@ class NestedExtensionArray(ExtensionArray):
             raise ValueError("The length of the list-array must be equal to the length of the series")
 
         chunks = []
-        for sl, chunk in enumerate_chunks(self._chunked_array):
-            chunk = cast(pa.StructArray, chunk)
-
-            # Build a new struct array. We collect all existing fields and add/replace the new one.
-            struct_dict = {}
-            for pa_field in chunk.type:
-                struct_dict[pa_field.name] = chunk.field(pa_field.name)
-            struct_dict[field] = pa_array[sl]
-
-            struct_array = pa.StructArray.from_arrays(struct_dict.values(), struct_dict.keys())
-            chunks.append(struct_array)
         chunked_array = pa.chunked_array(chunks)
 
         self._replace_chunked_array(chunked_array, validate=True)
