@@ -783,22 +783,6 @@ class NestedFrame(pd.DataFrame):
             subset = [col.split(".")[-1] for col in subset]
         target_flat = self[target].nest.to_flat()
         target_flat = target_flat.set_index(self[target].array.get_list_index())
-        if inplace:
-            target_flat.dropna(
-                axis=axis,
-                how=how,
-                thresh=thresh,
-                subset=subset,
-                inplace=True,
-            )
-        else:
-            target_flat = target_flat.dropna(
-                axis=axis,
-                how=how,
-                thresh=thresh,
-                subset=subset,
-                inplace=False,
-            )
         new_df = self._set_filtered_flat_df(nest_name=target, flat_df=target_flat)
         if inplace:
             self._update_inplace(new_df)
