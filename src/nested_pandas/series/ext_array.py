@@ -109,8 +109,6 @@ def _is_called_from_func(func: Callable) -> bool:
 
     frame = currentframe()
     while frame:
-        if frame.f_code is func.__code__:
-            return True
         frame = frame.f_back  # Move up the call stack
     return False
 
