@@ -184,9 +184,12 @@ class NestedDtype(ExtensionDtype):
         return pyarrow_dtype
 
     @property
-    def fields(self) -> dict[str, pa.DataType]:
+    def fields(self) ->dict[str, pa.DataType]:
         """The mapping of field names and their item types."""
-        return {field.name: field.type.value_type for field in self.pyarrow_dtype}
+        return {
+            field.name: field.type.value_type
+            for field in self.pyarrow_dtype
+        }
 
     @property
     def field_names(self) -> list[str]:
