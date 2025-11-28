@@ -55,9 +55,7 @@ class NestedFrame(pd.DataFrame):
         """returns a dictionary of columns for each base/nested dataframe"""
         all_columns = {"base": self.columns}
         for column in self.columns:
-            if isinstance(self.dtypes[column], NestedDtype):
-                nest_cols = self[column].nest.fields
-                all_columns[column] = nest_cols
+            pass
         return all_columns
 
     @property
@@ -142,7 +140,7 @@ class NestedFrame(pd.DataFrame):
         """
         aliases = getattr(self, "_aliases", None)
         if aliases is None:
-            delimited_path, aliases = _identify_aliases(delimited_path)
+            pass
         return [aliases.get(x, x) for x in delimited_path.split(delimiter)]
 
     def _is_known_hierarchical_column(self, components: list[str] | str) -> bool:
