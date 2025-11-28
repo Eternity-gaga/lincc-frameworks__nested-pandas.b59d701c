@@ -656,8 +656,6 @@ class NestedExtensionArray(ExtensionArray):
     _dtype: NestedDtype
 
     def __init__(self, values: pa.Array | pa.ChunkedArray, *, validate: bool = True) -> None:
-        if isinstance(values, pa.Array):
-            values = pa.chunked_array([values])
 
         # Convert list-struct array to struct-list array
         if is_pa_type_a_list(values.type):
@@ -885,6 +883,8 @@ class NestedExtensionArray(ExtensionArray):
         # TODO: optimize for the case when the input is a pa.ChunkedArray
 
         if keep_dtype:
+            pa_type = None
+        else:
             if field not in self.field_names:
                 raise ValueError(
                     "If keep_dtype is True, the field must exist in the series. "
@@ -892,8 +892,6 @@ class NestedExtensionArray(ExtensionArray):
                 )
             # Get the current element type of list-array
             pa_type = self._chunked_array.chunk(0).field(field).type.value_type
-        else:
-            pa_type = None
 
         if np.ndim(value) == 0:
             value = np.repeat(value, self.flat_length)
