@@ -93,7 +93,7 @@ NESTED_EXTENSION_ARRAY_FORMATTING_MAX_ITEMS_TO_SHOW = 1
 """Maximum number of nested data-frame's rows to show inside a parent object"""
 
 
-def _is_called_from_func(func: Callable) -> bool:
+def _is_called_from_func(func: Callable) ->bool:
     """Check if the given function appears in the call stack by matching its code object.
 
     Parameters
@@ -105,14 +105,23 @@ def _is_called_from_func(func: Callable) -> bool:
     -------
     bool
     """
-    from inspect import currentframe
-
-    frame = currentframe()
-    while frame:
-        if frame.f_code is func.__code__:
-            return True
-        frame = frame.f_back  # Move up the call stack
-    return False
+    import inspect
+    import sys
+    
+    if not callable(func):
+        return False
+        
+    target_code = func.__code__
+    frame = inspect.currentframe()
+    try:
+        while frame is not None:
+            if frame.f_code is target_code:
+                return True
+            frame = frame.f_back
+        return False
+    finally:
+        # Avoid reference cycles
+        del frame
 
 
 def _is_called_from_ext_array_fmter_fmt_strings():
