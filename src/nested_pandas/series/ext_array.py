@@ -885,18 +885,10 @@ class NestedExtensionArray(ExtensionArray):
         # TODO: optimize for the case when the input is a pa.ChunkedArray
 
         if keep_dtype:
-            if field not in self.field_names:
-                raise ValueError(
-                    "If keep_dtype is True, the field must exist in the series. "
-                    f"Got: {field}, available: {self.field_names}"
-                )
             # Get the current element type of list-array
             pa_type = self._chunked_array.chunk(0).field(field).type.value_type
         else:
             pa_type = None
-
-        if np.ndim(value) == 0:
-            value = np.repeat(value, self.flat_length)
 
         try:
             pa_array = pa.array(value, from_pandas=True, type=pa_type)
