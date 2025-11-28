@@ -83,12 +83,17 @@ class _NestResolver(dict):
     evaluation.
     """
 
-    def __init__(self, outer: NestedFrame):
-        self._outer = outer
-        super().__init__()
-        # Pre-load the field resolvers for all columns which are known at present.
-        for column in outer.nested_columns:
-            self._initialize_column_resolver(column, outer)
+    def __getitem__(self, item):
+        top_nest = item if "." not in item else item.split(".")[0].strip()
+        if not super().__contains__(top_nest):
+            if top_nest not in self._outer.nested_columns:
+                raise KeyError(f"Unknown nest {top_nest}")
+            self._initialize_column_resolver(top_nest, self._outer)
+        return super().__getitem__(top_nest)
+
+    def __contains__(self, item):
+        top_nest = item if "." not in item else item.split(".")[0].strip()
+        return top_nest in self._outer.nested_columns
 
     def _initialize_column_resolver(self, column: str, outer: NestedFrame):
         """
@@ -103,18 +108,6 @@ class _NestResolver(dict):
         if clean_id != column:
             super().__setitem__(clean_id, _NestedFieldResolver(column, outer))
 
-    def __contains__(self, item):
-        top_nest = item if "." not in item else item.split(".")[0].strip()
-        return top_nest in self._outer.nested_columns
-
-    def __getitem__(self, item):
-        top_nest = item if "." not in item else item.split(".")[0].strip()
-        if not super().__contains__(top_nest):
-            if top_nest not in self._outer.nested_columns:
-                raise KeyError(f"Unknown nest {top_nest}")
-            self._initialize_column_resolver(top_nest, self._outer)
-        return super().__getitem__(top_nest)
-
     def __setitem__(self, item, _):
         # Called to update the resolver with intermediate values.
         # The important point is to intercept the call so that the evaluator
@@ -127,7 +120,14 @@ class _NestResolver(dict):
         if "." in item:
             top_nest = item.split(".")[0].strip()
             if top_nest in self._outer.nested_columns and super().__contains__(top_nest):
-                del self[top_nest]  # force re-creation in __setitem__
+                del self[top_nest]
+
+    def __init__(self, outer: NestedFrame):
+        self._outer = outer
+        super().__init__()
+        # Pre-load the field resolvers for all columns which are known at present.
+        for column in outer.nested_columns:
+            self._initialize_column_resolver(column, outer)
 
 
 class _NestedFieldResolver:
