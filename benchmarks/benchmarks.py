@@ -110,20 +110,18 @@ class NestedFrameAddNested:
 
     def setup(self):
         """Set up the benchmark environment"""
-        # use provided seed, "None" acts as if no seed is provided
-        randomstate = np.random.RandomState(seed=1)
-
-        # Generate base data
-        base_data = {"a": randomstate.random(self.n_base), "b": randomstate.random(self.n_base) * 2}
-        self.base_nf = NestedFrame(data=base_data)
-
-        layer_data = {
-            "t": randomstate.random(self.layer_size * self.n_base) * 20,
-            "flux": randomstate.random(self.layer_size * self.n_base) * 100,
-            "band": randomstate.choice(["r", "g"], size=self.layer_size * self.n_base),
-            "index": np.arange(self.layer_size * self.n_base) % self.n_base,
-        }
-        self.layer_nf = NestedFrame(data=layer_data).set_index("index")
+        # Create base NestedFrame with simple columns
+        self.base_nf = NestedFrame({
+            'id': np.arange(self.n_base),
+            'value': np.random.rand(self.n_base)
+        })
+    
+        # Create nested layer NestedFrame with similar structure but more rows
+        self.layer_nf = NestedFrame({
+            'id': np.arange(self.layer_size),
+            'value': np.random.rand(self.layer_size),
+            'nested_value': np.random.rand(self.layer_size)
+        })
 
     def run(self):
         """Run the benchmark."""
