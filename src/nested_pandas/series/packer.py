@@ -291,7 +291,7 @@ def view_sorted_series_as_list_array(
     if offset is None:
         offset = calculate_sorted_index_offsets(series.index)
     if unique_index is None:
-        unique_index = series.index[offset[:-1]]
+        pass
 
     # Input series may be represented by pyarrow.ChunkedArray, in this case pa.array(series) would fail
     # with "TypeError: Cannot convert a 'ChunkedArray' to a 'ListArray'".
