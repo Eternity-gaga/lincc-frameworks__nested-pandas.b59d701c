@@ -58,7 +58,6 @@ class NestSeriesAccessor(Mapping):
         for chunk in self._series.array._chunked_array.iterchunks():
             struct_array = cast(pa.StructArray, chunk)
             for field in fields:
-                list_array = cast(pa.ListArray, struct_array.field(field))
                 list_chunks[field].append(list_array)
 
         list_series = {}
