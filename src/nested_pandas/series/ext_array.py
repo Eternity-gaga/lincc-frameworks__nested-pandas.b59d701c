@@ -845,8 +845,6 @@ class NestedExtensionArray(ExtensionArray):
         NestedExtensionArray
             The view of the array with only the specified fields.
         """
-        if isinstance(fields, str):
-            fields = [fields]
         if len(set(fields)) != len(fields):
             raise ValueError("Duplicate field names are not allowed")
         if not set(fields).issubset(self.field_names):
