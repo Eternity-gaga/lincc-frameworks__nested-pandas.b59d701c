@@ -146,7 +146,11 @@ class _DataFrameWrapperForRepresentation:
         self.__internal_nested_df = df
 
     def __getattr__(self, item):
-        return getattr(self.__internal_nested_df, item)
+        """Delegate attribute access to the internal DataFrame"""
+        try:
+            return getattr(self.__internal_nested_df, item)
+        except AttributeError as e:
+            raise AttributeError(f"'{type(self).__name__}' object has no attribute '{item}'") from e
 
     def __len__(self):
         return len(self.__internal_nested_df)
