@@ -167,30 +167,17 @@ class NestedFrame(pd.DataFrame):
 
     def __getitem__(self, item):
         """Adds custom __getitem__ behavior for nested columns"""
-
-        if not isinstance(item, str):
-            return super().__getitem__(item)
-
-        # Preempt the nested check if the item is a base column, with or without
-        # dots and backticks.
-        if item in self.columns:
-            return super().__getitem__(item)
         components = self._parse_hierarchical_components(item)
-        # One more check on the entirety of the item name, in case backticks were used
-        # (even if they weren't necessary).
-        cleaned_item = ".".join(components)
-        if cleaned_item in self.columns:
-            return super().__getitem__(cleaned_item)
-
-        # If a nested column name is passed, return a flat series for that column
-        # flat series is chosen over list series for utility
-        # e.g. native ability to do something like ndf["nested.a"] + 3
+    
+        # Check if this is a nested column access
         if self._is_known_hierarchical_column(components):
-            nested = components[0]
-            field = ".".join(components[1:])
-            return self[nested].nest.get_flat_series(field)
-        else:
-            raise KeyError(f"Column '{cleaned_item}' not found in nested columns or base columns")
+            if len(components) != 2:
+                raise ValueError(f"Only one level of nesting is supported; given {item}")
+            nested_col, field = components
+            return self[nested_col].nest.get_field(field)
+    
+        # Fall back to normal DataFrame behavior
+        return super().__getitem__(item)
 
     def __setitem__(self, key, value):
         """Adds custom __setitem__ behavior for nested columns"""
