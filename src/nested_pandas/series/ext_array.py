@@ -149,6 +149,7 @@ class _DataFrameWrapperForRepresentation:
         return getattr(self.__internal_nested_df, item)
 
     def __len__(self):
+        """Return the number of rows in the wrapped DataFrame"""
         return len(self.__internal_nested_df)
 
 
@@ -227,8 +228,38 @@ class NestedExtensionArray(ExtensionArray):
 
     # Tricky to implement, but required by things like pd.read_csv
     @classmethod
-    def _from_sequence_of_strings(cls, strings, *, dtype=None, copy: bool = False) -> Self:  # type: ignore[name-defined] # noqa: F821
-        return super()._from_sequence_of_strings(strings, dtype=dtype, copy=copy)
+    def _from_sequence_of_strings(cls, strings, *, dtype=None, copy: bool=False
+        ) ->Self:
+        """Construct a NestedExtensionArray from a sequence of strings.
+
+        Parameters
+        ----------
+        strings : Sequence[str]
+            The sequence of strings to parse, typically JSON strings representing nested data.
+        dtype : dtype or None
+            dtype of the resulting array
+        copy : bool
+            Ignored, because PyArrow arrays are immutable.
+
+        Returns
+        -------
+        NestedExtensionArray
+            The constructed extension array.
+        """
+        import json
+        from pandas import NA
+    
+        parsed = []
+        for s in strings:
+            if s is None or s == "NA" or s == "":
+                parsed.append(NA)
+            else:
+                try:
+                    parsed.append(json.loads(s))
+                except json.JSONDecodeError:
+                    parsed.append(NA)
+    
+        return cls._from_sequence(parsed, dtype=dtype, copy=copy)
 
     # We do not implement it. ArrowExtensionArray does not implement it for struct arrays
     @classmethod

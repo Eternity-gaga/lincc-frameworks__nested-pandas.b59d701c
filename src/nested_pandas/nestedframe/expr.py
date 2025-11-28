@@ -156,16 +156,34 @@ class _NestedFieldResolver:
                     self._aliases[clean_id] = column
 
     def __getattr__(self, item_name: str):
-        if self._aliases:
-            item_name = self._aliases.get(item_name, item_name)
-        if item_name in self._flat_nest:
-            result = _SeriesFromNest(self._flat_nest[item_name])
-            # Assigning these properties directly in order to avoid any complication
-            # or interference with the inherited pd.Series constructor.
-            result.nest_name = self._nest_name
-            result.flat_nest = self._flat_nest
-            return result
-        raise AttributeError(f"No attribute {item_name}")
+        """Resolve field names within a nested column.
+    
+        Parameters
+        ----------
+        item_name : str
+            The name of the field to resolve within the nested column.
+        
+        Returns
+        -------
+        _SeriesFromNest
+            A series containing the field data with nest metadata.
+        
+        Raises
+        ------
+        AttributeError
+            If the field does not exist in the nested column.
+        """
+        # Check aliases first for non-identifier-like names
+        actual_name = self._aliases.get(item_name, item_name)
+    
+        if actual_name not in self._flat_nest.columns:
+            raise AttributeError(f"Field '{item_name}' not found in nest '{self._nest_name}'")
+    
+        # Create and return a _SeriesFromNest with the appropriate metadata
+        result = _SeriesFromNest(self._flat_nest[actual_name])
+        result.nest_name = self._nest_name
+        result.flat_nest = self._flat_nest
+        return result
 
 
 def _subexprs_by_nest(parents: list, node) -> dict[str, list]:
@@ -193,8 +211,6 @@ def _subexprs_by_nest(parents: list, node) -> dict[str, list]:
     result: dict[str, list] = {}
     for source in sources:
         child = _subexprs_by_nest(parents, source)
-        for k, v in child.items():
-            result.setdefault(k, []).append(v)
     # After a complete traversal across sources, check for any necessary splits.
     # If it's homogenous, move the split-node up the tree.
     if len(result) == 1:
