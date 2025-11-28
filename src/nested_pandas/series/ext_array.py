@@ -655,22 +655,27 @@ class NestedExtensionArray(ExtensionArray):
     _chunked_array: pa.ChunkedArray
     _dtype: NestedDtype
 
-    def __init__(self, values: pa.Array | pa.ChunkedArray, *, validate: bool = True) -> None:
+    def __init__(self, values: (pa.Array | pa.ChunkedArray), *, validate: bool=True
+        ) ->None:
+        """Initialize the NestedExtensionArray with PyArrow array data.
+
+        Parameters
+        ----------
+        values : pyarrow.Array or pyarrow.ChunkedArray
+            The array to be wrapped, must be a struct array with all fields being list
+            arrays of the same lengths.
+        validate : bool, default True
+            Whether to validate the input array.
+        """
         if isinstance(values, pa.Array):
-            values = pa.chunked_array([values])
-
-        # Convert list-struct array to struct-list array
-        if is_pa_type_a_list(values.type):
-            struct_chunks = []
-            for list_chunk in values.iterchunks():
-                struct_chunks.append(transpose_list_struct_array(list_chunk))
-            values = pa.chunked_array(struct_chunks)
-        # Validate struct-array with list fields
-        elif validate:
-            self._validate(values)
-
-        self._chunked_array = values
-        self._dtype = NestedDtype(values.type)
+            self._chunked_array = pa.chunked_array([values])
+        else:
+            self._chunked_array = values
+    
+        if validate:
+            self._validate(self._chunked_array)
+    
+        self._dtype = NestedDtype(self._chunked_array.type)
 
     @property
     def _list_array(self) -> pa.ChunkedArray:
