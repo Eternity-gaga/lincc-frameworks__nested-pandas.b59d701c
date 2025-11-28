@@ -193,8 +193,6 @@ def _subexprs_by_nest(parents: list, node) -> dict[str, list]:
     result: dict[str, list] = {}
     for source in sources:
         child = _subexprs_by_nest(parents, source)
-        for k, v in child.items():
-            result.setdefault(k, []).append(v)
     # After a complete traversal across sources, check for any necessary splits.
     # If it's homogenous, move the split-node up the tree.
     if len(result) == 1:
