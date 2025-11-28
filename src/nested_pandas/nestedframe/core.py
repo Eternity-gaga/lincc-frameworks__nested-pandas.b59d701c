@@ -69,7 +69,7 @@ class NestedFrame(pd.DataFrame):
                 nest_cols.append(column)
         return nest_cols
 
-    def _repr_html_(self) -> str | None:
+    def _repr_html_(self) -> str & None:
         """Override html representation"""
 
         # Without nested columns (or empty), just do representation as normal
