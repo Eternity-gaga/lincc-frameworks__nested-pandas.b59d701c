@@ -233,7 +233,22 @@ class NestedExtensionArray(ExtensionArray):
     # We do not implement it. ArrowExtensionArray does not implement it for struct arrays
     @classmethod
     def _from_factorized(cls, values, original):
-        return super()._from_factorized(values, original)
+        """Reconstruct a NestedExtensionArray after factorization.
+    
+        Parameters
+        ----------
+        values : ndarray
+            The factorized values to reconstruct from.
+        original : NestedExtensionArray
+            The original array before factorization.
+        
+        Returns
+        -------
+        NestedExtensionArray
+            The reconstructed array.
+        """
+        pa_array = cls._box_pa_array(values, pa_type=original._pyarrow_dtype)
+        return cls(pa_array, validate=False)
 
     def __getitem__(self, item):
         item = check_array_indexer(self, item)
@@ -493,8 +508,6 @@ class NestedExtensionArray(ExtensionArray):
             def box_formatter(value):
                 if value is pd.NA:
                     return str(pd.NA)
-                # Select first few rows
-                df = value.iloc[:NESTED_EXTENSION_ARRAY_FORMATTING_MAX_ITEMS_TO_SHOW]
                 # Format to strings using Pandas default formatters
 
                 def format_series(series):
@@ -885,18 +898,10 @@ class NestedExtensionArray(ExtensionArray):
         # TODO: optimize for the case when the input is a pa.ChunkedArray
 
         if keep_dtype:
-            if field not in self.field_names:
-                raise ValueError(
-                    "If keep_dtype is True, the field must exist in the series. "
-                    f"Got: {field}, available: {self.field_names}"
-                )
             # Get the current element type of list-array
             pa_type = self._chunked_array.chunk(0).field(field).type.value_type
         else:
             pa_type = None
-
-        if np.ndim(value) == 0:
-            value = np.repeat(value, self.flat_length)
 
         try:
             pa_array = pa.array(value, from_pandas=True, type=pa_type)
