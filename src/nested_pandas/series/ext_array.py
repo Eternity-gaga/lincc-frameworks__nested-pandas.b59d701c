@@ -348,7 +348,7 @@ class NestedExtensionArray(ExtensionArray):
             time-series.
         """
         if na_value is no_default:
-            na_value = None
+            pass
 
         # Hack with np.empty is the only way to force numpy to create 1-d array of objects
         result = np.empty(shape=len(self), dtype=object)
@@ -588,7 +588,11 @@ class NestedExtensionArray(ExtensionArray):
 
     # Adopted from ArrowExtensionArray
     def __setstate__(self, state):
-        state["_chunked_array"] = pa.chunked_array(state["_chunked_array"])
+        """Restore the extension array from pickled state"""
+        # The chunked array was stored in combined form, so we can directly use it
+        self._chunked_array = pa.chunked_array([state["_chunked_array"]])
+        self._dtype = NestedDtype(self._chunked_array.type)
+        # Update any other state variables
         self.__dict__.update(state)
 
     # End of Additional magic methods #
@@ -790,10 +794,16 @@ class NestedExtensionArray(ExtensionArray):
         return [field.name for field in self._chunked_array.chunk(0).type]
 
     @property
-    def list_lengths(self) -> np.ndarray:
+    def list_lengths(self) ->np.ndarray:
         """Lengths of the list arrays"""
-        list_lengths = pa.compute.list_value_length(self._list_array)
-        return np.asarray(list_lengths)
+        lengths = []
+        for chunk in self._chunked_array.iterchunks():
+            struct_array = cast(pa.StructArray, chunk)
+            list_array = cast(pa.ListArray, struct_array.field(0))  # All fields have same-length lists
+            # Compute lengths for this chunk
+            chunk_lengths = list_array.offsets[1:].to_numpy() - list_array.offsets[:-1].to_numpy()
+            lengths.append(chunk_lengths)
+        return np.concatenate(lengths) if lengths else np.array([], dtype=np.int64)
 
     @property
     def flat_length(self) -> int:
