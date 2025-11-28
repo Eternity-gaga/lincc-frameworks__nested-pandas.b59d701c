@@ -706,7 +706,7 @@ class NestedExtensionArray(ExtensionArray):
         return self._dtype.pyarrow_dtype
 
     @property
-    def _pyarrow_list_struct_dtype(self) -> pa.ListType:
+    def _pyarrow_list_struct_dtype(self) ->pa.ListType:
         """PyArrow data type of the list-struct view over the ext. array"""
         return transpose_struct_list_type(self._pyarrow_dtype)
 
