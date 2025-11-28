@@ -832,7 +832,7 @@ class NestedExtensionArray(ExtensionArray):
             for list_scalar in list_array:
                 yield np.asarray(list_scalar.values)
 
-    def view_fields(self, fields: str | list[str]) -> Self:  # type: ignore[name-defined] # noqa: F821
+    def view_fields(self, fields: (str | list[str])) ->Self:
         """Get a view of the extension array with the specified fields only
 
         Parameters
@@ -847,21 +847,24 @@ class NestedExtensionArray(ExtensionArray):
         """
         if isinstance(fields, str):
             fields = [fields]
-        if len(set(fields)) != len(fields):
-            raise ValueError("Duplicate field names are not allowed")
-        if not set(fields).issubset(self.field_names):
-            raise ValueError(f"Some fields are not found, given: {fields}, available: {self.field_names}")
-
+    
+        # Check all requested fields exist
+        available_fields = set(self.field_names)
+        missing_fields = [f for f in fields if f not in available_fields]
+        if missing_fields:
+            raise ValueError(f"Fields not found: {missing_fields}. Available fields: {self.field_names}")
+    
         chunks = []
         for chunk in self._chunked_array.iterchunks():
             chunk = cast(pa.StructArray, chunk)
-            struct_dict = {}
-            for field in fields:
-                struct_dict[field] = chunk.field(field)
+            # Create a dictionary of the requested fields
+            struct_dict = {field: chunk.field(field) for field in fields}
+            # Create new struct array with only the requested fields
             struct_array = pa.StructArray.from_arrays(struct_dict.values(), struct_dict.keys())
             chunks.append(struct_array)
+    
+        # Create new chunked array and return new NestedExtensionArray
         pa_array = pa.chunked_array(chunks)
-
         return type(self)(pa_array, validate=False)
 
     def set_flat_field(self, field: str, value: ArrayLike, *, keep_dtype: bool = False) -> None:
