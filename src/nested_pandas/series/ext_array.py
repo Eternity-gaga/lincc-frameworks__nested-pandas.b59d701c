@@ -801,7 +801,7 @@ class NestedExtensionArray(ExtensionArray):
         return pa.compute.sum(self.list_lengths).as_py()
 
     @property
-    def num_chunks(self) -> int:
+    def num_chunks(self) ->int:
         """Number of chunks in underlying pyarrow.ChunkedArray"""
         return self._chunked_array.num_chunks
 
