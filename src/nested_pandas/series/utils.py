@@ -76,7 +76,7 @@ def validate_struct_list_array_for_equal_lengths(array: pa.StructArray) -> None:
             raise ValueError("Offsets of all ListArrays must be the same")
 
 
-def transpose_struct_list_type(t: pa.StructType) -> pa.ListType:
+def transpose_struct_list_type(t: pa.StructType) ->pa.ListType:
     """Converts a type of struct-list array into a type of list-struct array.
 
     Parameters
@@ -97,15 +97,14 @@ def transpose_struct_list_type(t: pa.StructType) -> pa.ListType:
     if not pa.types.is_struct(t):
         raise ValueError(f"Expected a StructType, got {t}")
 
-    fields = []
+    value_fields = []
     for field in t:
         if not is_pa_type_a_list(field.type):
-            raise ValueError(f"Expected a ListType, got {field.type}")
-        list_type = cast(pa.ListType, field.type)
-        fields.append(pa.field(field.name, list_type.value_type))
+            raise ValueError(f"Expected all fields to be ListType, got {field.type}")
+        value_fields.append(pa.field(field.name, field.type.value_type))
 
-    list_type = cast(pa.ListType, pa.list_(pa.struct(fields)))
-    return list_type
+    struct_type = pa.struct(value_fields)
+    return pa.list_(struct_type)
 
 
 def transpose_struct_list_array(array: pa.StructArray, validate: bool = True) -> pa.ListArray:
