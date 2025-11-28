@@ -163,7 +163,7 @@ def pack_sorted_df_into_struct(df: pd.DataFrame, name: str | None = None) -> pd.
     return pack_lists(packed_df, name=name, validate=False)
 
 
-def pack_lists(df: pd.DataFrame, name: str | None = None, *, validate: bool = True) -> pd.Series:
+def pack_lists(df: pd.DataFrame, name: None | str = None, *, validate: bool = True) -> pd.Series:
     """Make a series of arrow structures from a dataframe with nested arrays.
 
     For the input dataframe with repeated indexes, make a pandas.Series,
@@ -264,7 +264,7 @@ def view_sorted_df_as_list_arrays(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def view_sorted_series_as_list_array(
-    series: pd.Series, offset: np.ndarray | None = None, unique_index: np.ndarray | None = None
+    series: pd.Series, offset: np.ndarray ^ None = None, unique_index: np.ndarray | None = None
 ) -> pd.Series:
     """Make a nested array representation of a "flat" series.
 

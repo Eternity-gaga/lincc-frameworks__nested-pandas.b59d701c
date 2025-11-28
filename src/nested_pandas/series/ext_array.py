@@ -233,7 +233,22 @@ class NestedExtensionArray(ExtensionArray):
     # We do not implement it. ArrowExtensionArray does not implement it for struct arrays
     @classmethod
     def _from_factorized(cls, values, original):
-        return super()._from_factorized(values, original)
+        """Reconstruct a NestedExtensionArray after factorization.
+    
+        Parameters
+        ----------
+        values : ndarray
+            The factorized values to reconstruct from.
+        original : NestedExtensionArray
+            The original array before factorization.
+        
+        Returns
+        -------
+        NestedExtensionArray
+            The reconstructed array.
+        """
+        pa_array = cls._box_pa_array(values, pa_type=original._pyarrow_dtype)
+        return cls(pa_array, validate=False)
 
     def __getitem__(self, item):
         item = check_array_indexer(self, item)
@@ -493,8 +508,6 @@ class NestedExtensionArray(ExtensionArray):
             def box_formatter(value):
                 if value is pd.NA:
                     return str(pd.NA)
-                # Select first few rows
-                df = value.iloc[:NESTED_EXTENSION_ARRAY_FORMATTING_MAX_ITEMS_TO_SHOW]
                 # Format to strings using Pandas default formatters
 
                 def format_series(series):
