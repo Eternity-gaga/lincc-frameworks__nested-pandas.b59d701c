@@ -60,7 +60,8 @@ def pack(
     return pack_seq(obj, name=name, index=index, dtype=dtype)
 
 
-def pack_flat(df: pd.DataFrame, name: str | None = None, *, on: None | str | list[str] = None) -> pd.Series:
+def pack_flat(df: pd.DataFrame, name: (str | None)=None, *, on: (None | str |
+    list[str])=None) ->pd.Series:
     """Make a structure of lists representation of a "flat" dataframe.
 
     For the input dataframe with repeated indexes, make a pandas.Series,
@@ -90,12 +91,34 @@ def pack_flat(df: pd.DataFrame, name: str | None = None, *, on: None | str | lis
     nested_pandas.series.dtype.NestedDtype : The dtype of the output series.
     nested_pandas.series.packer.pack_lists : Pack a dataframe of nested arrays.
     """
-
+    # Handle the 'on' parameter - if specified, set it as the index temporarily
     if on is not None:
+        if isinstance(on, str):
+            on = [on]
         df = df.set_index(on)
-    # pandas knows when index is pre-sorted, so it would do nothing if it is already sorted
-    sorted_flat = df.sort_index(kind="stable")
-    return pack_sorted_df_into_struct(sorted_flat, name=name)
+    
+    # Sort the dataframe by its index for efficient packing
+    df = df.sort_index()
+    
+    # Calculate offsets for the sorted index
+    offset_array = calculate_sorted_index_offsets(df.index)
+    unique_index = df.index[offset_array[:-1]]
+    
+    # Create a new dataframe with list arrays for each column
+    packed_df = pd.DataFrame(
+        {
+            column: view_sorted_series_as_list_array(
+                df[column], 
+                offset_array, 
+                unique_index
+            )
+            for column in df.columns
+        },
+        index=unique_index
+    )
+    
+    # Pack the dataframe of list arrays into a nested series
+    return pack_lists(packed_df, name=name)
 
 
 def pack_seq(
