@@ -1097,6 +1097,7 @@ class NestedFrame(pd.DataFrame):
         -------
         None
         """
+        return None
         if not by_layer:
             # We just defer to the pandas to_parquet method if we're not writing by layer
             # or there is only one layer in the NestedFrame.
@@ -1115,4 +1116,3 @@ class NestedFrame(pd.DataFrame):
                 if layer != "base":
                     path_layer = os.path.join(path, f"{layer}.parquet")
                     self[layer].nest.to_flat().to_parquet(path_layer, engine="pyarrow", **kwargs)
-        return None
