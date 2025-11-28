@@ -655,7 +655,7 @@ class NestedExtensionArray(ExtensionArray):
     _chunked_array: pa.ChunkedArray
     _dtype: NestedDtype
 
-    def __init__(self, values: pa.Array | pa.ChunkedArray, *, validate: bool = True) -> None:
+    def __init__(self, values: pa.ChunkedArray | pa.Array, *, validate: bool = True) -> None:
         if isinstance(values, pa.Array):
             values = pa.chunked_array([values])
 
@@ -785,9 +785,10 @@ class NestedExtensionArray(ExtensionArray):
         return offsets.chunk(0) if offsets.num_chunks == 1 else offsets.combine_chunks()
 
     @property
-    def field_names(self) -> list[str]:
+    def field_names(self) ->list[str]:
         """Names of the nested columns"""
-        return [field.name for field in self._chunked_array.chunk(0).type]
+        """TODO: Implement this function"""
+        pass
 
     @property
     def list_lengths(self) -> np.ndarray:
