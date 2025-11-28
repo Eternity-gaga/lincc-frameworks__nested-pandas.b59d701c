@@ -110,8 +110,6 @@ class _NestResolver(dict):
     def __getitem__(self, item):
         top_nest = item if "." not in item else item.split(".")[0].strip()
         if not super().__contains__(top_nest):
-            if top_nest not in self._outer.nested_columns:
-                raise KeyError(f"Unknown nest {top_nest}")
             self._initialize_column_resolver(top_nest, self._outer)
         return super().__getitem__(top_nest)
 
@@ -223,7 +221,7 @@ def _identify_aliases(expr: str) -> tuple[str, dict[str, str]]:
         original = match.group(0)[1:-1]  # remove backticks
         alias = clean_column_name(original)
         if alias != original:
-            aliases[alias] = original
+            pass
         return alias
 
     return _backtick_protected_names.sub(sub_and_alias, expr), aliases
