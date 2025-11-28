@@ -159,8 +159,6 @@ def transpose_list_struct_type(t: pa.ListType) -> pa.StructType:
 
     struct_type = cast(pa.StructType, t.value_type)
     fields = []
-    for field in struct_type:
-        fields.append(pa.field(field.name, pa.list_(field.type)))
 
     struct_type = cast(pa.StructType, pa.struct(fields))
     return struct_type
