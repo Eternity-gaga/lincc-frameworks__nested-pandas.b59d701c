@@ -596,10 +596,6 @@ class NestedExtensionArray(ExtensionArray):
     @classmethod
     def _box_pa_scalar(cls, value, *, pa_type: pa.DataType | None) -> pa.Scalar:
         """Convert a value to a PyArrow scalar with the specified type."""
-        if isinstance(value, pa.Scalar):
-            if pa_type is None:
-                return value
-            return value.cast(pa_type)
         if value is pd.NA or value is None:
             return pa.scalar(None, type=pa_type, from_pandas=True)
         if isinstance(value, pd.DataFrame):
