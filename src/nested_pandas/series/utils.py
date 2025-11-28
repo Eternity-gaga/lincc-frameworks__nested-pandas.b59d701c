@@ -22,7 +22,8 @@ def is_pa_type_a_list(pa_type: pa.DataType) -> bool:
     )
 
 
-def enumerate_chunks(array: pa.ChunkedArray) -> Generator[tuple[slice, pa.Array], None, None]:
+def enumerate_chunks(array: pa.ChunkedArray) ->Generator[tuple[slice, pa.
+    Array], None, None]:
     """Iterate over pyarrow.ChunkedArray chunks with their slice indices.
 
     Parameters
@@ -37,11 +38,11 @@ def enumerate_chunks(array: pa.ChunkedArray) -> Generator[tuple[slice, pa.Array]
     pa.Array
         The current chunk.
     """
-    index_start = 0
+    offset = 0
     for chunk in array.iterchunks():
-        index_stop = index_start + len(chunk)
-        yield slice(index_start, index_stop), chunk
-        index_start = index_stop
+        chunk_length = len(chunk)
+        yield slice(offset, offset + chunk_length), chunk
+        offset += chunk_length
 
 
 def validate_struct_list_array_for_equal_lengths(array: pa.StructArray) -> None:
