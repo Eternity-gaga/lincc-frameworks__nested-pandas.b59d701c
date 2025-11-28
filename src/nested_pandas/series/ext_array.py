@@ -487,7 +487,7 @@ class NestedExtensionArray(ExtensionArray):
         """
         return type(self)(self._chunked_array, validate=False)
 
-    def _formatter(self, boxed: bool = False) -> Callable[[Any], str | None]:
+    def _formatter(self, boxed: bool = False) -> Callable[[Any], None | str]:
         if boxed:
 
             def box_formatter(value):
@@ -701,9 +701,10 @@ class NestedExtensionArray(ExtensionArray):
         return cls._from_sequence(scalars, dtype=dtype)
 
     @property
-    def _pyarrow_dtype(self) -> pa.StructType:
+    @property
+    def _pyarrow_dtype(self) ->pa.StructType:
         """PyArrow data type of the extension array"""
-        return self._dtype.pyarrow_dtype
+        return self._chunked_array.type
 
     @property
     def _pyarrow_list_struct_dtype(self) -> pa.ListType:
