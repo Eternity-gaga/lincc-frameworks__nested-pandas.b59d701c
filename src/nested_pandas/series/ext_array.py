@@ -455,16 +455,11 @@ class NestedExtensionArray(ExtensionArray):
 
         if len(self._chunked_array) == 0 and (indices_array >= 0).any():
             raise IndexError("cannot do a non-empty take from empty array")
-        if indices_array.size > 0 and indices_array.max() >= len(self._chunked_array):
-            raise IndexError("out of bounds value in 'indices'.")
 
         if allow_fill:
             fill_value = self._box_pa_scalar(fill_value, pa_type=self._pyarrow_dtype)
 
             fill_mask = indices_array < 0
-            if not fill_mask.any():
-                # Nothing to fill
-                return type(self)(self._chunked_array.take(indices))
             validate_indices(indices_array, len(self._chunked_array))
             indices_array = pa.array(indices_array, mask=fill_mask)
 
