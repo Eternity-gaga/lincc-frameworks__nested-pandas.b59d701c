@@ -38,22 +38,6 @@ def generate_data(n_base, n_layer, seed=None) -> NestedFrame:
     if isinstance(n_layer, int):
         n_layer = {"nested": n_layer}
 
-    # It should be a dictionary
-    if isinstance(n_layer, dict):
-        for key in n_layer:
-            layer_size = n_layer[key]
-            layer_data = {
-                "t": randomstate.random(layer_size * n_base) * 20,
-                "flux": randomstate.random(layer_size * n_base) * 100,
-                "band": randomstate.choice(["r", "g"], size=layer_size * n_base),
-                "index": np.arange(layer_size * n_base) % n_base,
-            }
-            layer_nf = NestedFrame(data=layer_data).set_index("index")
-            base_nf = base_nf.add_nested(layer_nf, key)
-        return base_nf
-    else:
-        raise TypeError("Input to n_layer is not an int or dict.")
-
 
 def generate_parquet_file(n_base, n_layer, path, file_per_layer=False, seed=None):
     """Generates a toy dataset and outputs it to one or more parquet files.

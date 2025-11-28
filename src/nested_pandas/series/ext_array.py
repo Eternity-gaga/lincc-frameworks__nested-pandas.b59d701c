@@ -179,9 +179,36 @@ def replace_with_mask(array: pa.ChunkedArray, mask: pa.BooleanArray, value: pa.A
     return pa.compute.if_else(mask, broadcast_value, array)
 
 
-def convert_df_to_pa_scalar(df: pd.DataFrame, *, pa_type: pa.DataType | None) -> pa.Scalar:
-    d = {column: series.values for column, series in df.to_dict("series").items()}
-    return pa.scalar(d, type=pa_type, from_pandas=True)
+def convert_df_to_pa_scalar(df: pd.DataFrame, *, pa_type: (pa.DataType | None)
+    ) ->pa.Scalar:
+    """Convert a pandas DataFrame to a PyArrow struct scalar with list fields
+    
+    Parameters
+    ----------
+    df : pd.DataFrame
+        The DataFrame to convert
+    pa_type : pyarrow.DataType or None
+        The target PyArrow data type. If None, the type will be inferred.
+        
+    Returns
+    -------
+    pa.Scalar
+        A PyArrow struct scalar containing list fields for each column
+    """
+    if df.empty:
+        return pa.scalar(None, type=pa_type, from_pandas=True)
+    
+    fields = []
+    for col in df.columns:
+        arr = pa.array(df[col])
+        fields.append((col, pa.scalar(arr)))
+    
+    struct_scalar = pa.scalar(fields)
+    
+    if pa_type is not None:
+        struct_scalar = struct_scalar.cast(pa_type)
+        
+    return struct_scalar
 
 
 class NestedExtensionArray(ExtensionArray):
@@ -738,9 +765,9 @@ class NestedExtensionArray(ExtensionArray):
             validate_struct_list_array_for_equal_lengths(chunk)
 
     @classmethod
-    def from_arrow_ext_array(cls, array: ArrowExtensionArray) -> Self:  # type: ignore[name-defined] # noqa: F821
+    def from_arrow_ext_array(cls, array: ArrowExtensionArray) ->Self:
         """Create a NestedExtensionArray from pandas' ArrowExtensionArray"""
-        return cls(array._pa_array)
+        return cls(array._data)
 
     def to_arrow_ext_array(self, list_struct: bool = False) -> ArrowExtensionArray:
         """Convert the extension array to pandas' ArrowExtensionArray
