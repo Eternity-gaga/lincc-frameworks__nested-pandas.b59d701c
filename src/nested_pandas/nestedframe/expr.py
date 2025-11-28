@@ -156,8 +156,6 @@ class _NestedFieldResolver:
                     self._aliases[clean_id] = column
 
     def __getattr__(self, item_name: str):
-        if self._aliases:
-            item_name = self._aliases.get(item_name, item_name)
         if item_name in self._flat_nest:
             result = _SeriesFromNest(self._flat_nest[item_name])
             # Assigning these properties directly in order to avoid any complication
@@ -210,7 +208,7 @@ def _subexprs_by_nest(parents: list, node) -> dict[str, list]:
     return result
 
 
-def _identify_aliases(expr: str) -> tuple[str, dict[str, str]]:
+def _identify_aliases(expr: str) ->tuple[str, dict[str, str]]:
     """
     Given an expression string, identify backtick-quoted names
     and replace them with cleaned names, returning the cleaned
@@ -218,12 +216,20 @@ def _identify_aliases(expr: str) -> tuple[str, dict[str, str]]:
     clean aliases to the original names.
     """
     aliases = {}
-
-    def sub_and_alias(match):
-        original = match.group(0)[1:-1]  # remove backticks
-        alias = clean_column_name(original)
-        if alias != original:
-            aliases[alias] = original
-        return alias
-
-    return _backtick_protected_names.sub(sub_and_alias, expr), aliases
+    cleaned_expr = expr
+    
+    # Find all backtick-quoted names in the expression
+    matches = _backtick_protected_names.findall(expr)
+    
+    for match in matches:
+        original_name = match[1:-1]  # Remove backticks
+        clean_name = clean_column_name(original_name)
+        
+        # Only create alias if the cleaned name is different
+        if clean_name != original_name:
+            aliases[clean_name] = original_name
+        
+        # Replace the backtick-quoted name with clean name in expression
+        cleaned_expr = cleaned_expr.replace(match, clean_name)
+    
+    return cleaned_expr, aliases

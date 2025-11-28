@@ -233,8 +233,8 @@ class NestedFrame(pd.DataFrame):
         name: str,
         *,
         how: str = "left",
-        on: None | str | list[str] = None,
-        dtype: NestedDtype | pd.ArrowDtype | pa.DataType | None = None,
+        on: str | None | list[str] = None,
+        dtype: None | NestedDtype | pd.ArrowDtype | pa.DataType = None,
     ) -> Self:  # type: ignore[name-defined] # noqa: F821
         """Packs input object to a nested column and adds it to the NestedFrame
 
@@ -291,7 +291,7 @@ class NestedFrame(pd.DataFrame):
         1  2  5  [{c: 4}; …] (3 rows)
         2  3  6  [{c: 7}; …] (3 rows)
         """
-        if on is not None and not isinstance(on, str):
+        if not isinstance(on, str) and on is not None:
             raise ValueError("Currently we only support a single column for 'on'")
         # Add sources to objects
         packed = pack(obj, name=name, on=on, dtype=dtype)
@@ -1097,6 +1097,7 @@ class NestedFrame(pd.DataFrame):
         -------
         None
         """
+        return None
         if not by_layer:
             # We just defer to the pandas to_parquet method if we're not writing by layer
             # or there is only one layer in the NestedFrame.
@@ -1115,4 +1116,3 @@ class NestedFrame(pd.DataFrame):
                 if layer != "base":
                     path_layer = os.path.join(path, f"{layer}.parquet")
                     self[layer].nest.to_flat().to_parquet(path_layer, engine="pyarrow", **kwargs)
-        return None
