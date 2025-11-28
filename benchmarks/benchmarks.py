@@ -102,7 +102,6 @@ class ReassignHalfOfNestedSeries:
 
 class NestedFrameAddNested:
     """Benchmark the NestedFrame.add_nested function"""
-
     n_base = 100
     layer_size = 1000
     base_nf = NestedFrame
@@ -110,24 +109,23 @@ class NestedFrameAddNested:
 
     def setup(self):
         """Set up the benchmark environment"""
-        # use provided seed, "None" acts as if no seed is provided
-        randomstate = np.random.RandomState(seed=1)
-
-        # Generate base data
-        base_data = {"a": randomstate.random(self.n_base), "b": randomstate.random(self.n_base) * 2}
-        self.base_nf = NestedFrame(data=base_data)
-
-        layer_data = {
-            "t": randomstate.random(self.layer_size * self.n_base) * 20,
-            "flux": randomstate.random(self.layer_size * self.n_base) * 100,
-            "band": randomstate.choice(["r", "g"], size=self.layer_size * self.n_base),
-            "index": np.arange(self.layer_size * self.n_base) % self.n_base,
-        }
-        self.layer_nf = NestedFrame(data=layer_data).set_index("index")
+        # Create base NestedFrame with some simple data
+        self.base_nf = NestedFrame({
+            'id': np.arange(self.n_base),
+            'value': np.random.rand(self.n_base)
+        })
+        
+        # Create layer NestedFrame to be added as nested column
+        self.layer_nf = NestedFrame({
+            'time': np.linspace(0, 1, self.layer_size),
+            'flux': np.random.rand(self.layer_size),
+            'band': np.random.choice(['g', 'r', 'i'], size=self.layer_size)
+        })
 
     def run(self):
         """Run the benchmark."""
-        self.base_nf.add_nested(self.layer_nf, "nested")
+        # Add the layer as a nested column to the base frame
+        self.base_nf.add_nested(self.layer_nf, 'nested')
 
     def time_run(self):
         """Benchmark the runtime of adding a nested layer"""
