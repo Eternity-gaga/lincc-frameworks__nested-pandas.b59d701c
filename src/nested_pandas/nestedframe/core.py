@@ -616,9 +616,17 @@ class NestedFrame(pd.DataFrame):
         is arbitrary (e.g. ["a", "b", "a"]),
         and self[nest_name].array.list_index is [0, 0, 1, 1, 1, 2, 2, 2, 2].
         """
-        new_df = self.reset_index(drop=True)
-        new_df[nest_name] = pack_sorted_df_into_struct(flat_df, name=nest_name)
-        return new_df.set_index(self.index)
+        # Get the original nested series
+        nested_series = self[nest_name]
+    
+        # Pack the filtered flat data back into nested structure
+        new_nested = nested_series.array.pack_sorted_df_into_struct(flat_df)
+    
+        # Create new NestedFrame with updated nested column
+        new_df = self.copy()
+        new_df[nest_name] = new_nested
+    
+        return new_df
 
     def _resolve_dropna_target(self, on_nested, subset):
         """resolves the target layer for a given set of dropna kwargs"""
