@@ -408,13 +408,8 @@ class NestedExtensionArray(ExtensionArray):
             **kwargs,
         )
 
-    def take(
-        self,
-        indices,
-        *,
-        allow_fill: bool = False,
-        fill_value: Any = None,
-    ) -> Self:  # type: ignore[name-defined] # noqa: F821
+    def take(self, indices, *, allow_fill: bool=False, fill_value: Any=None
+        ) ->Self:
         """
         Take elements from an array.
 
@@ -449,35 +444,31 @@ class NestedExtensionArray(ExtensionArray):
             When `indices` contains negative values other than ``-1``
             and `allow_fill` is True.
         """
-        # Massively adopted from ArrowExtensionArray
-
-        indices_array = np.asanyarray(indices)
-
-        if len(self._chunked_array) == 0 and (indices_array >= 0).any():
-            raise IndexError("cannot do a non-empty take from empty array")
-        if indices_array.size > 0 and indices_array.max() >= len(self._chunked_array):
-            raise IndexError("out of bounds value in 'indices'.")
-
-        if allow_fill:
+        indices = np.asarray(indices)
+    
+        # Validate indices
+        indices = validate_indices(indices, len(self), allow_fill=allow_fill)
+    
+        if allow_fill and fill_value is not None:
+            # Convert fill_value to PyArrow scalar
             fill_value = self._box_pa_scalar(fill_value, pa_type=self._pyarrow_dtype)
-
-            fill_mask = indices_array < 0
-            if not fill_mask.any():
-                # Nothing to fill
-                return type(self)(self._chunked_array.take(indices))
-            validate_indices(indices_array, len(self._chunked_array))
-            indices_array = pa.array(indices_array, mask=fill_mask)
-
-            result = self._chunked_array.take(indices_array)
-            if not pa.compute.is_null(fill_value).as_py():
-                result = pa.compute.if_else(fill_mask, fill_value, result)
-            return type(self)(result)
-
-        if (indices_array < 0).any():
-            # Don't modify in-place
-            indices_array = np.copy(indices_array)
-            indices_array[indices_array < 0] += len(self._chunked_array)
-        return type(self)(self._chunked_array.take(indices_array))
+    
+        # Convert indices to PyArrow array
+        pa_indices = pa.array(indices)
+    
+        # Perform the take operation
+        if allow_fill and fill_value is not None:
+            # Create a mask for negative indices (fill positions)
+            mask = pa.compute.less(pa_indices, 0)
+            # Take with positive indices first
+            positive_indices = pa.compute.if_else(mask, 0, pa_indices)
+            result = self._chunked_array.take(positive_indices)
+            # Replace masked values with fill_value
+            result = replace_with_mask(result, mask, pa.array([fill_value] * len(indices)))
+        else:
+            result = self._chunked_array.take(pa_indices)
+    
+        return type(self)(result, validate=False)
 
     def copy(self) -> Self:  # type: ignore[name-defined] # noqa: F821
         """Return a copy of the extension array.
