@@ -34,7 +34,6 @@ class NestedPandasExprVisitor(PandasExprVisitor):
         if not isinstance(node.targets[0], ast.Attribute):
             # If the target is not an attribute, then it's a simple assignment as usual
             return super().visit_Assign(node)
-        target = node.targets[0]
         if not isinstance(target.value, ast.Name):
             raise ValueError("Assignments to nested columns must be of the form `nested.col = ...`")
         # target.value.id will be the name of the nest, target.attr is the column name.
@@ -116,18 +115,17 @@ class _NestResolver(dict):
         return super().__getitem__(top_nest)
 
     def __setitem__(self, item, _):
-        # Called to update the resolver with intermediate values.
-        # The important point is to intercept the call so that the evaluator
-        # does not create any new resolvers on the fly.  We do NOT want to
-        # store the given value, since the resolver does lazy-loading.
-        # What we DO want to do, however, is to invalidate the cache for
-        # any field resolver for a given nest that is receiving an assignment.
-        # Since the resolvers are created as-needed in __getitem__, all we need
-        # to do is delete them from the local cache when this pattern is detected.
-        if "." in item:
-            top_nest = item.split(".")[0].strip()
-            if top_nest in self._outer.nested_columns and super().__contains__(top_nest):
-                del self[top_nest]  # force re-creation in __setitem__
+        """Handle assignment to nested columns during evaluation.
+    
+        This allows creation of new nested columns during multi-line expressions.
+        The actual value is handled by the evaluation machinery, so we just need
+        to ensure the resolver is properly initialized for the new nest.
+        """
+        top_nest = item if "." not in item else item.split(".")[0].strip()
+        if not super().__contains__(top_nest):
+            if top_nest not in self._outer.nested_columns:
+                # This is a new nest, initialize its resolver
+                self._initialize_column_resolver(top_nest, self._outer)
 
 
 class _NestedFieldResolver:
