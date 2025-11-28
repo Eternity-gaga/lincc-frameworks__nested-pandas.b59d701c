@@ -106,8 +106,6 @@ def _is_called_from_func(func: Callable) -> bool:
     bool
     """
     from inspect import currentframe
-
-    frame = currentframe()
     while frame:
         if frame.f_code is func.__code__:
             return True
