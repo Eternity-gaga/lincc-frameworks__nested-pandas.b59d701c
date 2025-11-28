@@ -51,14 +51,23 @@ class NestedFrame(pd.DataFrame):
         return NestedFrame
 
     @property
+    @property
     def all_columns(self) -> dict:
         """returns a dictionary of columns for each base/nested dataframe"""
-        all_columns = {"base": self.columns}
-        for column in self.columns:
-            if isinstance(self.dtypes[column], NestedDtype):
-                nest_cols = self[column].nest.fields
-                all_columns[column] = nest_cols
-        return all_columns
+        columns_dict = {}
+    
+        # Add base columns
+        base_cols = [col for col in self.columns if col not in self.nested_columns]
+        columns_dict["base"] = base_cols
+    
+        # Add nested columns
+        for nest_col in self.nested_columns:
+            nested_series = self[nest_col]
+            if hasattr(nested_series, 'nest') and hasattr(nested_series.nest, 'to_flat'):
+                nested_df = nested_series.nest.to_flat()
+                columns_dict[nest_col] = list(nested_df.columns)
+    
+        return columns_dict
 
     @property
     def nested_columns(self) -> list:
