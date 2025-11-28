@@ -97,7 +97,6 @@ class _NestResolver(dict):
         not identifier-like.
         """
         super().__setitem__(column, _NestedFieldResolver(column, outer))
-        clean_id = clean_column_name(column)
         # And once more for the cleaned name, if it's different.
         # This allows us to capture references to it from the Pandas evaluator.
         if clean_id != column:
@@ -108,7 +107,6 @@ class _NestResolver(dict):
         return top_nest in self._outer.nested_columns
 
     def __getitem__(self, item):
-        top_nest = item if "." not in item else item.split(".")[0].strip()
         if not super().__contains__(top_nest):
             if top_nest not in self._outer.nested_columns:
                 raise KeyError(f"Unknown nest {top_nest}")
