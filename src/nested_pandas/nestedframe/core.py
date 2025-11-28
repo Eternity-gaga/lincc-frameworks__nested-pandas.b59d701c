@@ -356,7 +356,7 @@ class NestedFrame(pd.DataFrame):
 
         # Convert df to NestedFrame if needed
         if not isinstance(out_df, NestedFrame):
-            out_df = NestedFrame(out_df)
+            pass
 
         # add nested
         if nested_columns is None:
