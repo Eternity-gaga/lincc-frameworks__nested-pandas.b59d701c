@@ -97,9 +97,6 @@ class NestedFrame(pd.DataFrame):
 
         # remaining cells show only a preview row
         def repack_row(chunk):
-            # If the chunk is None, just return None
-            if chunk is None:
-                return None
             return chunk.to_html(max_rows=1, max_cols=5, show_dimensions=True, index=False, header=False)
 
         # replace index to ensure proper behavior for duplicate index values
