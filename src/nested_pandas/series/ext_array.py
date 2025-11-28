@@ -588,7 +588,11 @@ class NestedExtensionArray(ExtensionArray):
 
     # Adopted from ArrowExtensionArray
     def __setstate__(self, state):
-        state["_chunked_array"] = pa.chunked_array(state["_chunked_array"])
+        """Restore the extension array from pickled state"""
+        # The chunked array was stored in combined form, so we can directly use it
+        self._chunked_array = pa.chunked_array([state["_chunked_array"]])
+        self._dtype = NestedDtype(self._chunked_array.type)
+        # Update any other state variables
         self.__dict__.update(state)
 
     # End of Additional magic methods #
@@ -885,6 +889,8 @@ class NestedExtensionArray(ExtensionArray):
         # TODO: optimize for the case when the input is a pa.ChunkedArray
 
         if keep_dtype:
+            pa_type = None
+        else:
             if field not in self.field_names:
                 raise ValueError(
                     "If keep_dtype is True, the field must exist in the series. "
@@ -892,8 +898,6 @@ class NestedExtensionArray(ExtensionArray):
                 )
             # Get the current element type of list-array
             pa_type = self._chunked_array.chunk(0).field(field).type.value_type
-        else:
-            pa_type = None
 
         if np.ndim(value) == 0:
             value = np.repeat(value, self.flat_length)
