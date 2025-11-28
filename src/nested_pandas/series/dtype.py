@@ -80,31 +80,6 @@ class NestedDtype(ExtensionDtype):
         field_strings = fields_str.split(", ")
 
         fields = {}
-        for field_string in field_strings:
-            try:
-                field_name, field_type = field_string.split(": ", maxsplit=1)
-            except ValueError as e:
-                raise TypeError(
-                    "Not a valid nested type string, expected 'nested<x: [type], ...>', got invalid field "
-                    f"string '{field_string}'"
-                ) from e
-            if not field_type.startswith("[") or not field_type.endswith("]"):
-                raise TypeError(
-                    "Not a valid nested type string, expected 'nested<x: [type], ...>', got invalid field "
-                    f"type string '{field_type}'"
-                )
-
-            value_type = field_type.removeprefix("[").removesuffix("]")
-            # We follow ArrowDtype implementation heere and do not try to parse complex types
-            try:
-                pa_value_type = pa.type_for_alias(value_type)
-            except ValueError as e:
-                raise TypeError(
-                    f"Parsing pyarrow specific parameters in the string is not supported yet: {value_type}. "
-                    "Please use NestedDtype() or NestedDtype.from_fields() instead."
-                ) from e
-
-            fields[field_name] = pa_value_type
 
         return cls.from_fields(fields)
 
