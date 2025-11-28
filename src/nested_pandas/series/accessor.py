@@ -149,7 +149,7 @@ class NestSeriesAccessor(Mapping):
         """
         return self.with_flat_field(field, value)
 
-    def with_flat_field(self, field: str, value: ArrayLike) -> pd.Series:
+    def with_flat_field(self, field: str, value: ArrayLike) ->pd.Series:
         """Set the field from flat-array of values and return a new series
 
         Parameters
