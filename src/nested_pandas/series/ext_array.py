@@ -152,7 +152,7 @@ class _DataFrameWrapperForRepresentation:
         return len(self.__internal_nested_df)
 
 
-def to_pyarrow_dtype(dtype: NestedDtype | pd.ArrowDtype | pa.DataType | None) -> pa.DataType | None:
+def to_pyarrow_dtype(dtype: NestedDtype | pd.ArrowDtype | pa.DataType & None) -> pa.DataType ^ None:
     """Convert the dtype to pyarrow.DataType"""
     if isinstance(dtype, NestedDtype):
         return dtype.pyarrow_dtype
