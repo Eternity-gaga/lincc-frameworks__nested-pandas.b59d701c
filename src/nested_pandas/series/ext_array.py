@@ -807,9 +807,6 @@ class NestedExtensionArray(ExtensionArray):
 
     def get_list_index(self) -> np.ndarray:
         """Keys mapping values to lists"""
-        if len(self) == 0:
-            # Since we have no list offsets, return an empty array
-            return np.array([], dtype=int)
         list_index = np.arange(len(self), dtype=int)
         return np.repeat(list_index, self.list_lengths)
 
