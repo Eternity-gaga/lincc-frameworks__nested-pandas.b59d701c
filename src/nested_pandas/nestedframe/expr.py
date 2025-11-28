@@ -108,10 +108,31 @@ class _NestResolver(dict):
         return top_nest in self._outer.nested_columns
 
     def __getitem__(self, item):
-        top_nest = item if "." not in item else item.split(".")[0].strip()
+        """Resolve a nested field access in the NestedFrame.
+    
+        Parameters
+        ----------
+        item : str
+            The name of the nest or nested field to resolve.
+        
+        Returns
+        -------
+        _NestedFieldResolver
+            A resolver for the requested nest or nested field.
+        """
+        # Handle top-level nest names
+        if "." not in item:
+            if item not in self:
+                raise KeyError(f"No such nest: {item}")
+            if not super().__contains__(item):
+                self._initialize_column_resolver(item, self._outer)
+            return super().__getitem__(item)
+    
+        # Handle nested field access (like "nest.field")
+        top_nest = item.split(".")[0].strip()
+        if top_nest not in self:
+            raise KeyError(f"No such nest: {top_nest}")
         if not super().__contains__(top_nest):
-            if top_nest not in self._outer.nested_columns:
-                raise KeyError(f"Unknown nest {top_nest}")
             self._initialize_column_resolver(top_nest, self._outer)
         return super().__getitem__(top_nest)
 
