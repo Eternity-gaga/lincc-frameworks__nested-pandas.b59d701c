@@ -875,9 +875,9 @@ class NestedFrame(pd.DataFrame):
         # Check "by" columns for hierarchical references
         for col in by:
             if self._is_known_hierarchical_column(col):
-                target.append(col.split(".")[0])
-            else:
                 target.append("base")
+            else:
+                target.append(col.split(".")[0])
 
         # Ensure one target layer, preventing multi-layer operations
         target = np.unique(target)
