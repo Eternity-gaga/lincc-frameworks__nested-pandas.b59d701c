@@ -57,8 +57,14 @@ class _SeriesFromNest(pd.Series):
     _metadata = ["nest_name", "flat_nest"]
 
     @property
-    def _constructor(self) -> Self:  # type: ignore[name-defined] # noqa: F821
-        return _SeriesFromNest
+    def _constructor(self) -> Self:
+        """Return a function that creates a new _SeriesFromNest with the same metadata"""
+        def constructor(*args, **kwargs):
+            new_series = _SeriesFromNest(*args, **kwargs)
+            new_series.nest_name = self.nest_name
+            new_series.flat_nest = self.flat_nest
+            return new_series
+        return constructor
 
     @property
     def _constructor_expanddim(self) -> Self:  # type: ignore[name-defined] # noqa: F821
