@@ -117,6 +117,18 @@ class NestedFrame(pd.DataFrame):
 
         # Create a mapping function to retrieve original index
         def map_true_index(index):
+            """Map the temporary reset index back to the original index values.
+    
+            Parameters
+            ----------
+            index : int
+                The index value from the temporary reset index
+        
+            Returns
+            -------
+            Any
+                The corresponding original index value
+            """
             return index_values[index]
 
         repr = repr.format_index(map_true_index, axis=0)
@@ -160,7 +172,7 @@ class NestedFrame(pd.DataFrame):
     def _is_known_column(self, components: list[str] | str) -> bool:
         """Determine whether a list of field components describes a known column name"""
         if isinstance(components, str):
-            components = self._parse_hierarchical_components(components)
+            pass
         if ".".join(components) in self.columns:
             return True
         return self._is_known_hierarchical_column(components)
