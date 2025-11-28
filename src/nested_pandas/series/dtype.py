@@ -139,7 +139,7 @@ class NestedDtype(ExtensionDtype):
         self.pyarrow_dtype = self._validate_dtype(pyarrow_dtype)
 
     @classmethod
-    def from_fields(cls, fields: Mapping[str, pa.DataType]) -> Self:  # type: ignore[name-defined] # noqa: F821
+    def from_fields(cls, fields: Mapping[str, pa.DataType]) ->Self:
         """Make NestedDtype from a mapping of field names and list item types.
 
         Parameters
@@ -163,9 +163,9 @@ class NestedDtype(ExtensionDtype):
         ...     == pa.struct({"a": pa.list_(pa.float64()), "b": pa.list_(pa.int64())})
         ... )
         """
-        pyarrow_dtype = pa.struct({field: pa.list_(pa_type) for field, pa_type in fields.items()})
-        pyarrow_dtype = cast(pa.StructType, pyarrow_dtype)
-        return cls(pyarrow_dtype=pyarrow_dtype)
+        list_fields = {name: pa.list_(field_type) for name, field_type in fields.items()}
+        struct_type = pa.struct(list_fields)
+        return cls(struct_type)
 
     @staticmethod
     def _validate_dtype(pyarrow_dtype: pa.DataType) -> pa.StructType:
