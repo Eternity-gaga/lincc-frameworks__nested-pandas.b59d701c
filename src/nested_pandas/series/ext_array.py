@@ -348,7 +348,7 @@ class NestedExtensionArray(ExtensionArray):
             time-series.
         """
         if na_value is no_default:
-            na_value = None
+            pass
 
         # Hack with np.empty is the only way to force numpy to create 1-d array of objects
         result = np.empty(shape=len(self), dtype=object)
