@@ -344,13 +344,6 @@ class NestedFrame(pd.DataFrame):
         1  2  4  [{c: 4, d: 8}; …] (2 rows)
         """
 
-        # Resolve new index
-        if on is not None:
-            # if a base column is chosen remove it
-            if on in base_columns:
-                base_columns = [col for col in base_columns if col != on]
-            df = df.set_index(on)
-
         # drop duplicates on index
         out_df = df[base_columns][~df.index.duplicated(keep="first")]
 
