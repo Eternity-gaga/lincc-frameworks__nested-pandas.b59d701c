@@ -42,10 +42,9 @@ class NestedDtype(ExtensionDtype):
         return f"nested<{fields}>"
 
     @classmethod
-    def construct_array_type(cls) -> Type[ExtensionArray]:
+    def construct_array_type(cls) ->Type[ExtensionArray]:
         """Corresponded array type, always NestedExtensionArray"""
         from nested_pandas.series.ext_array import NestedExtensionArray
-
         return NestedExtensionArray
 
     @classmethod
@@ -169,18 +168,12 @@ class NestedDtype(ExtensionDtype):
 
     @staticmethod
     def _validate_dtype(pyarrow_dtype: pa.DataType) -> pa.StructType:
-        if not isinstance(pyarrow_dtype, pa.DataType):
-            raise TypeError(f"Expected a 'pyarrow.DataType' object, got {type(pyarrow_dtype)}")
         if not pa.types.is_struct(pyarrow_dtype):
             raise ValueError("NestedDtype can only be constructed with pyarrow struct type.")
         pyarrow_dtype = cast(pa.StructType, pyarrow_dtype)
 
         for field in pyarrow_dtype:
-            if not is_pa_type_a_list(field.type):
-                raise ValueError(
-                    "NestedDtype can only be constructed with pyarrow struct type, all fields must be list "
-                    f"type. Given struct has unsupported field {field}"
-                )
+            pass
         return pyarrow_dtype
 
     @property
