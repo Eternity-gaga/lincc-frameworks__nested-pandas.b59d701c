@@ -721,7 +721,7 @@ class NestedExtensionArray(ExtensionArray):
         return self._list_array
 
     @staticmethod
-    def _validate(array: pa.ChunkedArray) -> None:
+    def _validate(array: pa.ChunkedArray) ->None:
         """Raises ValueError if the input array is not a struct array with all fields being
         list arrays of the same lengths.
 
@@ -734,8 +734,32 @@ class NestedExtensionArray(ExtensionArray):
         ------
         ValueError
         """
+        if not isinstance(array.type, pa.StructType):
+            raise ValueError("Input array must be a struct array")
+
+        if len(array.type) == 0:
+            raise ValueError("Struct array must have at least one field")
+
+        # Check all chunks are struct arrays with list fields
         for chunk in array.iterchunks():
-            validate_struct_list_array_for_equal_lengths(chunk)
+            if not isinstance(chunk, pa.StructArray):
+                raise ValueError("All chunks must be struct arrays")
+        
+            for field in chunk.type:
+                if not isinstance(field.type, pa.ListType):
+                    raise ValueError(f"Field '{field.name}' is not a list array")
+
+        # Validate all list arrays have same lengths
+        first_field = array.type[0].name
+        first_lengths = pa.compute.list_value_length(array.field(first_field))
+    
+        for field in array.type[1:]:
+            field_name = field.name
+            field_lengths = pa.compute.list_value_length(array.field(field_name))
+            if not pa.compute.equal(first_lengths, field_lengths).all().as_py():
+                raise ValueError(
+                    f"List lengths of field '{first_field}' and '{field_name}' do not match"
+                )
 
     @classmethod
     def from_arrow_ext_array(cls, array: ArrowExtensionArray) -> Self:  # type: ignore[name-defined] # noqa: F821
