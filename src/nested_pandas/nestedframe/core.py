@@ -147,8 +147,6 @@ class NestedFrame(pd.DataFrame):
 
     def _is_known_hierarchical_column(self, components: list[str] | str) -> bool:
         """Determine whether a string is a known hierarchical column name"""
-        if isinstance(components, str):
-            components = self._parse_hierarchical_components(components)
         if len(components) < 2:
             return False
         base_name = components[0]
