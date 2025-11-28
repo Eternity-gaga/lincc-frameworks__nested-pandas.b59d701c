@@ -102,15 +102,6 @@ class NestSeriesAccessor(Mapping):
                 flat_chunks[field].append(flat_array)
 
         flat_series = {}
-        for field, chunks in flat_chunks.items():
-            chunked_array = pa.chunked_array(chunks)
-            flat_series[field] = pd.Series(
-                chunked_array,
-                index=pd.Series(index, name=self._series.index.name),
-                name=field,
-                copy=False,
-                dtype=pd.ArrowDtype(chunked_array.type),
-            )
 
         return pd.DataFrame(flat_series)
 
