@@ -340,10 +340,6 @@ class NestSeriesAccessor(Mapping):
         and dtype of the input value must match the field.
         https://github.com/lincc-frameworks/nested-pandas/issues/87
         """
-        # TODO: we can be much-much smarter about the performance here
-        # TODO: think better about underlying pa.ChunkArray in both self._series.array and value
-
-        ndim = np.ndim(value)
 
         # Everything is empty, do nothing
         if len(self._series) == 0 and ndim != 0:
