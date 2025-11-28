@@ -53,24 +53,17 @@ class _SeriesFromNest(pd.Series):
     """
     Series that were unpacked from a nest.
     """
-
-    _metadata = ["nest_name", "flat_nest"]
-
-    @property
-    def _constructor(self) -> Self:  # type: ignore[name-defined] # noqa: F821
-        return _SeriesFromNest
+    _metadata = ['nest_name', 'flat_nest']
 
     @property
-    def _constructor_expanddim(self) -> Self:  # type: ignore[name-defined] # noqa: F821
-        # Avoid cyclic import
-        from nested_pandas import NestedFrame
+    def _constructor(self) ->Self:
+        """Return the constructor for the class."""
+        return type(self)
 
-        return NestedFrame
-
-    # https://pandas.pydata.org/docs/development/extending.html#arithmetic-with-3rd-party-types
-    # The __pandas_priority__ of Series is 3000, so give _SeriesFromNest a
-    # higher priority, so that binary operations involving this class and
-    # Series produce instances of this class, preserving the type and origin.
+    @property
+    def _constructor_expanddim(self) ->Self:
+        """Return the constructor for expanding dimensions (returns same type)."""
+        return type(self)
     __pandas_priority__ = 3500
 
 
@@ -116,18 +109,17 @@ class _NestResolver(dict):
         return super().__getitem__(top_nest)
 
     def __setitem__(self, item, _):
-        # Called to update the resolver with intermediate values.
-        # The important point is to intercept the call so that the evaluator
-        # does not create any new resolvers on the fly.  We do NOT want to
-        # store the given value, since the resolver does lazy-loading.
-        # What we DO want to do, however, is to invalidate the cache for
-        # any field resolver for a given nest that is receiving an assignment.
-        # Since the resolvers are created as-needed in __getitem__, all we need
-        # to do is delete them from the local cache when this pattern is detected.
-        if "." in item:
-            top_nest = item.split(".")[0].strip()
-            if top_nest in self._outer.nested_columns and super().__contains__(top_nest):
-                del self[top_nest]  # force re-creation in __setitem__
+        """Handle assignment to nested columns during evaluation.
+    
+        This allows creation of new nested columns during multi-line expressions.
+        The actual value is handled by the evaluation machinery, so we just need
+        to ensure the resolver is properly initialized for the new nest.
+        """
+        top_nest = item if "." not in item else item.split(".")[0].strip()
+        if not super().__contains__(top_nest):
+            if top_nest not in self._outer.nested_columns:
+                # This is a new nest, initialize its resolver
+                self._initialize_column_resolver(top_nest, self._outer)
 
 
 class _NestedFieldResolver:
@@ -150,10 +142,6 @@ class _NestedFieldResolver:
         self._aliases = getattr(outer, "_aliases", None)
         if self._aliases is None:
             self._aliases = {}
-            for column in self._flat_nest.columns:
-                clean_id = clean_column_name(column)
-                if clean_id != column:
-                    self._aliases[clean_id] = column
 
     def __getattr__(self, item_name: str):
         if self._aliases:
