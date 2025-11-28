@@ -143,6 +143,7 @@ class _DataFrameWrapperForRepresentation:
     """
 
     def __init__(self, df):
+        """TODO: Implement this function"""
         self.__internal_nested_df = df
 
     def __getattr__(self, item):
