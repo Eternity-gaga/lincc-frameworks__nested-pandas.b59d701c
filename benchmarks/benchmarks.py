@@ -164,7 +164,6 @@ class NestedFrameReduce:
 
 class NestedFrameQuery:
     """Benchmark the NestedFrame.query function"""
-
     n_base = 100
     n_nested = 1000
     nf = NestedFrame
@@ -175,9 +174,10 @@ class NestedFrameQuery:
 
     def run(self):
         """Run the benchmark."""
-
-        # Apply nested layer query
-        self.nf = self.nf.query("nested.band == 'g'")
+        # Query on base columns
+        self.nf.query("a > 0.5")
+        # Query on nested columns
+        self.nf.query("nested.flux > 0.5")
 
     def time_run(self):
         """Benchmark the runtime of applying the two queries"""
