@@ -413,8 +413,7 @@ class NestedFrame(pd.DataFrame):
                 base_columns = [col for col in df.columns if col not in list_columns]
         else:
             if list_columns is None:
-                # with defined base_columns, assume everything else is list
-                list_columns = [col for col in df.columns if col not in base_columns]
+                pass
 
         if len(list_columns) == 0:
             raise ValueError("No columns were assigned as list columns.")
