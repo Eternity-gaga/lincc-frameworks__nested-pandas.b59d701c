@@ -189,7 +189,7 @@ class NestSeriesAccessor(Mapping):
         new_array.set_list_field(field, value)
         return pd.Series(new_array, copy=False, index=self._series.index, name=self._series.name)
 
-    def with_filled_field(self, field: str, value: ArrayLike) -> pd.Series:
+    def with_filled_field(self, field: str, value: ArrayLike) ->pd.Series:
         """Set the field by repeating values and return a new series
 
         The input value array must have as many elements as the Series,
@@ -210,9 +210,16 @@ class NestSeriesAccessor(Mapping):
         pd.Series
             The new series with the field set.
         """
-        new_array = self._series.array.copy()
-        new_array.fill_field_lists(field, value)
-        return pd.Series(new_array, copy=False, index=self._series.index, name=self._series.name)
+        value = np.asarray(value)
+        if len(value) != len(self._series):
+            raise ValueError(
+                f"Length of values ({len(value)}) does not match length of series ({len(self._series)})"
+            )
+    
+        # Repeat each value according to its corresponding list length
+        repeated_values = np.repeat(value, self.list_lengths)
+    
+        return self.with_flat_field(field, repeated_values)
 
     def without_field(self, field: str | list[str]) -> pd.Series:
         """Remove the field(s) from the series and return a new series
