@@ -629,14 +629,13 @@ class NestedFrame(pd.DataFrame):
         subset_target = []
         if subset:
             if isinstance(subset, str):
-                subset = [subset]
+                pass
 
             for col in subset:
                 # Without a ".", always assume base layer
                 if "." not in col:
                     subset_target.append("base")
                 else:
-                    layer, col = col.split(".")
                     if layer in nested_cols:
                         subset_target.append(layer)
                     else:
@@ -653,9 +652,6 @@ class NestedFrame(pd.DataFrame):
         # Next check the on_nested kwarg input
         if on_nested and on_nested not in nested_cols:
             raise ValueError("Provided nested layer not found in nested dataframes")
-
-        # Resolve target layer
-        target = "base"
         if on_nested and subset_target:
             if on_nested != subset_target:
                 raise ValueError(
@@ -664,7 +660,7 @@ class NestedFrame(pd.DataFrame):
             else:
                 target = subset_target
         elif on_nested:
-            target = str(on_nested)
+            pass
         elif subset_target:
             target = str(subset_target)
         return target, subset
