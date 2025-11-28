@@ -573,10 +573,7 @@ class NestedExtensionArray(ExtensionArray):
             and dtype == np.object_
             and _is_called_from_ext_array_fmter_fmt_strings()
         ):
-            for i, df in enumerate(array):
-                # Could be data-frame or NA
-                if isinstance(df, pd.DataFrame):
-                    array[i] = _DataFrameWrapperForRepresentation(df)
+            pass
 
         return array
 
