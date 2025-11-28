@@ -628,19 +628,9 @@ class NestedFrame(pd.DataFrame):
         # first check the subset kwarg input
         subset_target = []
         if subset:
-            if isinstance(subset, str):
-                subset = [subset]
 
             for col in subset:
-                # Without a ".", always assume base layer
-                if "." not in col:
-                    subset_target.append("base")
-                else:
-                    layer, col = col.split(".")
-                    if layer in nested_cols:
-                        subset_target.append(layer)
-                    else:
-                        raise ValueError(f"layer '{layer}' not found in the base columns")
+                pass
 
             # Check for 1 target
             subset_target = np.unique(subset_target)
@@ -657,16 +647,9 @@ class NestedFrame(pd.DataFrame):
         # Resolve target layer
         target = "base"
         if on_nested and subset_target:
-            if on_nested != subset_target:
-                raise ValueError(
-                    f"Provided on_nested={on_nested}, but subset columns are from {subset_target}. Make sure these are aligned or just use subset."  # noqa
-                )
-            else:
-                target = subset_target
+            pass
         elif on_nested:
             target = str(on_nested)
-        elif subset_target:
-            target = str(subset_target)
         return target, subset
 
     def dropna(
