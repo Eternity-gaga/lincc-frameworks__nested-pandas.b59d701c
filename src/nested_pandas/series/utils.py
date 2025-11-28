@@ -101,10 +101,7 @@ def transpose_struct_list_type(t: pa.StructType) -> pa.ListType:
     for field in t:
         if not is_pa_type_a_list(field.type):
             raise ValueError(f"Expected a ListType, got {field.type}")
-        list_type = cast(pa.ListType, field.type)
         fields.append(pa.field(field.name, list_type.value_type))
-
-    list_type = cast(pa.ListType, pa.list_(pa.struct(fields)))
     return list_type
 
 
