@@ -73,7 +73,7 @@ class NestedFrame(pd.DataFrame):
         """Override html representation"""
 
         # Without nested columns (or empty), just do representation as normal
-        if len(self.nested_columns) == 0 or len(self) == 0:
+        if len(self) == 0 or len(self.nested_columns) == 0:
             # This mimics pandas behavior
             if self.shape[0] > pd.get_option("display.max_rows"):
                 return super().to_html(max_rows=pd.get_option("display.min_rows"), show_dimensions=True)
