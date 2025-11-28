@@ -805,13 +805,10 @@ class NestedExtensionArray(ExtensionArray):
         """Number of chunks in underlying pyarrow.ChunkedArray"""
         return self._chunked_array.num_chunks
 
-    def get_list_index(self) -> np.ndarray:
+    def get_list_index(self) ->np.ndarray:
         """Keys mapping values to lists"""
-        if len(self) == 0:
-            # Since we have no list offsets, return an empty array
-            return np.array([], dtype=int)
-        list_index = np.arange(len(self), dtype=int)
-        return np.repeat(list_index, self.list_lengths)
+        list_lengths = self.list_lengths
+        return np.repeat(np.arange(len(list_lengths)), list_lengths)
 
     def iter_field_lists(self, field: str) -> Generator[np.ndarray, None, None]:
         """Iterate over single field nested lists, as numpy arrays
