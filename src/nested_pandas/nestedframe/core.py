@@ -157,13 +157,18 @@ class NestedFrame(pd.DataFrame):
             return nested_name in self.all_columns[base_name]
         return False
 
-    def _is_known_column(self, components: list[str] | str) -> bool:
+    def _is_known_column(self, components: (list[str] | str)) ->bool:
         """Determine whether a list of field components describes a known column name"""
         if isinstance(components, str):
             components = self._parse_hierarchical_components(components)
-        if ".".join(components) in self.columns:
-            return True
-        return self._is_known_hierarchical_column(components)
+        if len(components) == 1:
+            return components[0] in self.columns
+        if len(components) >= 2:
+            base_name = components[0]
+            if base_name in self.nested_columns:
+                nested_name = ".".join(components[1:])
+                return nested_name in self.all_columns[base_name]
+        return False
 
     def __getitem__(self, item):
         """Adds custom __getitem__ behavior for nested columns"""
