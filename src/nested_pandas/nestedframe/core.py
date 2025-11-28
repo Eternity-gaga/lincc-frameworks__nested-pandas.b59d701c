@@ -117,6 +117,18 @@ class NestedFrame(pd.DataFrame):
 
         # Create a mapping function to retrieve original index
         def map_true_index(index):
+            """Map the temporary reset index back to the original index values.
+    
+            Parameters
+            ----------
+            index : int
+                The index value from the temporary reset index
+        
+            Returns
+            -------
+            Any
+                The corresponding original index value
+            """
             return index_values[index]
 
         repr = repr.format_index(map_true_index, axis=0)
