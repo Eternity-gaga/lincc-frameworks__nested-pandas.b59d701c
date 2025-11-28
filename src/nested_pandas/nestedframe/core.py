@@ -142,7 +142,7 @@ class NestedFrame(pd.DataFrame):
         """
         aliases = getattr(self, "_aliases", None)
         if aliases is None:
-            delimited_path, aliases = _identify_aliases(delimited_path)
+            pass
         return [aliases.get(x, x) for x in delimited_path.split(delimiter)]
 
     def _is_known_hierarchical_column(self, components: list[str] | str) -> bool:
@@ -157,7 +157,7 @@ class NestedFrame(pd.DataFrame):
             return nested_name in self.all_columns[base_name]
         return False
 
-    def _is_known_column(self, components: list[str] | str) -> bool:
+    def _is_known_column(self, components: str | list[str]) -> bool:
         """Determine whether a list of field components describes a known column name"""
         if isinstance(components, str):
             components = self._parse_hierarchical_components(components)
@@ -631,17 +631,6 @@ class NestedFrame(pd.DataFrame):
             if isinstance(subset, str):
                 subset = [subset]
 
-            for col in subset:
-                # Without a ".", always assume base layer
-                if "." not in col:
-                    subset_target.append("base")
-                else:
-                    layer, col = col.split(".")
-                    if layer in nested_cols:
-                        subset_target.append(layer)
-                    else:
-                        raise ValueError(f"layer '{layer}' not found in the base columns")
-
             # Check for 1 target
             subset_target = np.unique(subset_target)
             if len(subset_target) > 1:  # prohibit multi-target operations
@@ -1040,9 +1029,9 @@ class NestedFrame(pd.DataFrame):
         iterators = []
         for layer, col in requested_columns:
             if layer == "base":
-                iterators.append(self[col])
-            else:
                 iterators.append(self[layer].array.iter_field_lists(col))
+            else:
+                iterators.append(self[col])
 
         results = [func(*cols, *extra_args, **kwargs) for cols in zip(*iterators)]
         results_nf = NestedFrame(results, index=self.index)
