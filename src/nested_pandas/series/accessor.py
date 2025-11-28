@@ -120,9 +120,9 @@ class NestSeriesAccessor(Mapping):
         return self._series.array.list_lengths
 
     @property
-    def flat_length(self) -> int:
+    def flat_length(self) ->int:
         """Length of the flat arrays"""
-        return self._series.array.flat_length
+        return int(np.diff(self._series.array.list_offsets).sum())
 
     @property
     def fields(self) -> list[str]:
