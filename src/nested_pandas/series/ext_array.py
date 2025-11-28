@@ -163,20 +163,19 @@ def to_pyarrow_dtype(dtype: NestedDtype | pd.ArrowDtype | pa.DataType | None) ->
     return None
 
 
-def replace_with_mask(array: pa.ChunkedArray, mask: pa.BooleanArray, value: pa.Array) -> pa.ChunkedArray:
+def replace_with_mask(array: pa.ChunkedArray, mask: pa.BooleanArray, value:
+    pa.Array) ->pa.ChunkedArray:
     """Replace the elements of the array with the value where the mask is True"""
-    # TODO: performance optimization
-    # https://github.com/lincc-frameworks/nested-pandas/issues/52
-
-    # If mask is [False, True, False, True], mask_cumsum will be [0, 1, 1, 2]
-    # So we put value items to the right positions in broadcast_value, while duplicate some other items for
-    # the positions where mask is False.
-    mask_cumsum = pa.compute.cumulative_sum(mask.cast(pa.int32()))
-    value_index = pa.compute.subtract(mask_cumsum, 1)
-    value_index = pa.compute.if_else(pa.compute.less(value_index, 0), 0, value_index)
-
-    broadcast_value = value.take(value_index)
-    return pa.compute.if_else(mask, broadcast_value, array)
+    chunks = []
+    start = 0
+    for chunk in array.iterchunks():
+        end = start + len(chunk)
+        chunk_mask = mask.slice(start, end - start)
+        chunk_value = value.slice(start, end - start)
+        new_chunk = pa.compute.if_else(chunk_mask, chunk_value, chunk)
+        chunks.append(new_chunk)
+        start = end
+    return pa.chunked_array(chunks)
 
 
 def convert_df_to_pa_scalar(df: pd.DataFrame, *, pa_type: pa.DataType | None) -> pa.Scalar:
