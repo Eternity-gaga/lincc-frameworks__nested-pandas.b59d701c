@@ -53,24 +53,17 @@ class _SeriesFromNest(pd.Series):
     """
     Series that were unpacked from a nest.
     """
-
-    _metadata = ["nest_name", "flat_nest"]
-
-    @property
-    def _constructor(self) -> Self:  # type: ignore[name-defined] # noqa: F821
-        return _SeriesFromNest
+    _metadata = ['nest_name', 'flat_nest']
 
     @property
-    def _constructor_expanddim(self) -> Self:  # type: ignore[name-defined] # noqa: F821
-        # Avoid cyclic import
-        from nested_pandas import NestedFrame
+    def _constructor(self) ->Self:
+        """Return the constructor for the class."""
+        return type(self)
 
-        return NestedFrame
-
-    # https://pandas.pydata.org/docs/development/extending.html#arithmetic-with-3rd-party-types
-    # The __pandas_priority__ of Series is 3000, so give _SeriesFromNest a
-    # higher priority, so that binary operations involving this class and
-    # Series produce instances of this class, preserving the type and origin.
+    @property
+    def _constructor_expanddim(self) ->Self:
+        """Return the constructor for expanding dimensions (returns same type)."""
+        return type(self)
     __pandas_priority__ = 3500
 
 
@@ -150,10 +143,6 @@ class _NestedFieldResolver:
         self._aliases = getattr(outer, "_aliases", None)
         if self._aliases is None:
             self._aliases = {}
-            for column in self._flat_nest.columns:
-                clean_id = clean_column_name(column)
-                if clean_id != column:
-                    self._aliases[clean_id] = column
 
     def __getattr__(self, item_name: str):
         if self._aliases:
