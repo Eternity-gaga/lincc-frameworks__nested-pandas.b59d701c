@@ -122,9 +122,18 @@ def _is_called_from_ext_array_fmter_fmt_strings():
     -------
     bool
     """
-    if not BOXED_NESTED_EXTENSION_ARRAY_FORMAT_TRICK:
-        raise RuntimeError("Set BOXED_NESTED_EXTENSION_ARRAY_FORMAT_TRICK to True")
-    return _is_called_from_func(_ExtensionArrayFormatter._format_strings)
+    from inspect import currentframe
+
+    frame = currentframe()
+    while frame:
+        # Check if frame is from _format_strings method
+        if frame.f_code.co_name == "_format_strings":
+            # Check if frame's class is _ExtensionArrayFormatter
+            if frame.f_locals.get("self", None):
+                if frame.f_locals["self"].__class__.__name__ == "_ExtensionArrayFormatter":
+                    return True
+        frame = frame.f_back  # Move up the call stack
+    return False
 
 
 class _DataFrameWrapperForRepresentation:
